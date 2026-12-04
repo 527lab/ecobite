@@ -31,8 +31,9 @@ def register_error_handlers(app):
 
     @app.errorhandler(HTTPException)
     def handle_http_exception(err):
-        code, message = _CODES.get(err.code, ("http_error", "請求失敗"))
-        return error_response(err.code, code, message)
+        status = err.code or 500
+        code, message = _CODES.get(status, ("http_error", "請求失敗"))
+        return error_response(status, code, message)
 
     @app.errorhandler(Exception)
     def handle_unexpected(err):
