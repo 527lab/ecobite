@@ -6,7 +6,8 @@ services:
     rootDir: backend
     plan: free
     buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn --bind 0.0.0.0:$PORT wsgi:app
+    # 先 seed（建立資料表；資料庫為空才寫入示範資料，可重複執行），再啟動 gunicorn
+    startCommand: flask --app wsgi seed && gunicorn --bind 0.0.0.0:$PORT wsgi:app
     healthCheckPath: /api/health
     envVars:
       - key: PYTHON_VERSION

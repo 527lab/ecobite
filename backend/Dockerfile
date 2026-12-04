@@ -21,5 +21,6 @@ USER ecobite
 
 # DATABASE_URL、JWT_SECRET（正式環境必填）、CORS_ORIGINS 皆由環境變數提供，映像內不含任何密鑰
 EXPOSE 5000
-# 用 sh -c 讓平台（如 Render）注入的 $PORT 生效；exec 讓 gunicorn 成為 PID 1 以正確接收訊號
-CMD ["sh", "-c", "exec gunicorn --bind 0.0.0.0:${PORT:-5000} --workers ${WEB_CONCURRENCY:-2} wsgi:app"]
+# entrypoint：先 flask seed（建立資料表；資料庫為空才寫入示範資料），再以 exec 啟動 gunicorn
+# （exec 讓 gunicorn 成為 PID 1 以正確接收訊號；平台注入的 $PORT 會生效）
+CMD ["./docker-entrypoint.sh"]
