@@ -54,16 +54,16 @@ email 重複回 409 `conflict`。密碼以 werkzeug 雜湊，不得明文儲存�
 
 | 方法 路徑 | 說明 |
 |-----------|------|
-| `GET /api/listings` | 查詢 query：`lat`, `lng`（有帶才算距離）、`category`（可重複或逗號分隔）、`min_price`, `max_price`（以 discount_price）、`only_available`（預設 `1`：只回 `is_active` 且 `quantity>0` 且 `pickup_end` 未過）、`radius_km`（選填）、`sort`（`distance` 預設，無座標時退回 `pickup_end` 升冪；或 `price`）、`limit`（預設 50，最大 100）。回 `{"items": [Listing], "total": n}` |
+| `GET /api/listings` | 查詢 query：`lat`, `lng`（有帶才算距離）、`category`（可重複或逗號分隔）、`min_price`, `max_price`（以 discount_price）、`only_available`（預設 `1`：只回 `is_active` 且 `quantity>0` 且 `pickup_end` 未過）、`radius_km`（選填）、`sort`（`distance` 預設，無座標時退回 `pickup_end` 升冪；或 `price`）、`limit`（預設 50，最大 100）。`lat`／`lng` 須同時提供；`category` 不在類別清單內、數值參數格式錯誤回 400 `validation_error`。公開查詢一律不含 `is_active=false` 的商品（`only_available=0` 仍會看到售完或已過取餐時段者）。回 `{"items": [Listing], "total": n}`（`total` 為套用篩選後、`limit` 之前的筆數） |
 | `GET /api/listings/<id>` | 單筆（包含已售完/下架也能看，但 `is_active=false` 對非該店店主回 404）。回 Listing |
-| `GET /api/stores` | 所有店家，每間附 `available_portions`（目前可預訂總份數）與 `listing_count`。回 `{"items": [Store+…]}` |
+| `GET /api/stores` | 所有店家，每間附 `available_portions`（目前可預訂總份數）與 `listing_count`（目前可預訂的商品數；「可預訂」定義同 `only_available`）。回 `{"items": [Store+…]}` |
 | `GET /api/categories` | 回 `{"items": [{"key":"bakery","label":"麵包烘焙"}, …]}` |
 
 ## 消費者（role=consumer）
 
 | 方法 路徑 | 說明 |
 |-----------|------|
-| `POST /api/orders` | `{listing_id, quantity}`（1 <= quantity <= 5）。原子扣庫存並建立 `reserved` 訂單、產生 `verify_code`。成功 201 回 Order；庫存不足／下架／已過取餐時段 409 `sold_out`；不存在 404 |
+| `POST /api/orders` | `{listing_id, quantity}`（1 <= quantity <= 5）。原子扣庫存並建立 `reserved` 訂單、產生 `verify_code`。成功 201 回 Order；庫存不足／下架／已過取餐時段 409 `sold_out`；`listing_id`／`quantity` 格式或範圍錯誤 400 `validation_error`；不存在 404 |
 | `GET /api/orders/mine` | 自己的訂單（新到舊），query `status` 可篩。回 `{"items": [Order]}` |
 | `POST /api/orders/<id>/cancel` | 只能取消自己的 `reserved` 訂單；原子加回庫存。回 Order（status=cancelled）；非 reserved 409 `conflict`；別人的訂單 404 |
 | `GET /api/stats/me` | 個人成就：`{"meals": n, "weight_kg": x, "saved_ntd": n, "co2e_kg": x, "orders_completed": n, "orders_reserved": n}`（只算 completed） |
@@ -78,7 +78,7 @@ email 重複回 409 `conflict`。密碼以 werkzeug 雜湊，不得明文儲存�
 | `PATCH /api/merchant/listings/<id>` | 部分更新同上欄位，另可改 `is_active`（上下架）。回 Listing；別人的商品 404 |
 | `DELETE /api/merchant/listings/<id>` | 軟刪除（`is_active=false`）；已有訂單的商品不實際刪除。回 204 |
 | `GET /api/merchant/orders` | 自己店的訂單，query `status`（預設 `reserved` 即待取餐）。回 `{"items":[Order 含 user]}`，依 created_at 升冪 |
-| `POST /api/merchant/orders/verify` | `{verify_code}`（不分大小寫、去空白）。找到自己店的 `reserved` 訂單 → 轉 `completed`、寫 `completed_at`、累加該消費者 `total_co2_saved`。回 Order；碼不存在或不是自己店 404；已完成/已取消 409 `conflict` |
+| `POST /api/merchant/orders/verify` | `{verify_code}`（不分大小寫、去空白）。找到自己店的 `reserved` 訂單 → 轉 `completed`、寫 `completed_at`、累加該消費者 `total_co2_saved`。回 Order；碼不存在或不是自己店 404；已完成/已取消 409 `conflict`；`verify_code` 缺漏或非字串 400 `validation_error`。回傳的 Order 含 `user` |
 | `POST /api/merchant/orders/<id>/complete` | 以按鈕完成取餐，行為同上 |
 
 ## 公開統計（儀表板）
