@@ -1,10 +1,218 @@
+<script setup>
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import { listCategories, listListings } from '../api/listings.js'
+import AppButton from '../components/AppButton.vue'
+import EmptyState from '../components/EmptyState.vue'
+import LoadingSpinner from '../components/LoadingSpinner.vue'
+import FilterBar from '../components/explore/FilterBar.vue'
+import ListingCard from '../components/explore/ListingCard.vue'
+import ListingMap from '../components/explore/ListingMap.vue'
+import { PRICE_LIMIT, buildListingQuery, groupByStore, hasActiveFilters, sortByDistance } from '../composables/listingSearch.js'
+import { useGeolocation } from '../composables/useGeolocation.js'
+
+const router = useRouter()
+const { location, isFallback, locating, notice, locate } = useGeolocation()
+
+const defaultFilters = () => ({ categories: [], minPrice: 0, maxPrice: PRICE_LIMIT, onlyAvailable: true })
+const filters = reactive(defaultFilters())
+const categories = ref([])
+
+const listings = ref([])
+const loading = ref(true)
+const error = ref('')
+const activeStoreId = ref(null)
+const mapRef = ref(null)
+const mapWrap = ref(null)
+
+const sorted = computed(() => sortByDistance(listings.value))
+const groups = computed(() => groupByStore(sorted.value))
+const dirty = computed(() => hasActiveFilters(filters))
+
+let seq = 0
+async function load() {
+  const mine = ++seq
+  loading.value = true
+  error.value = ''
+  try {
+    const res = await listListings(buildListingQuery({ location: location.value, ...filters }))
+    if (mine !== seq) return // 已有較新的查詢
+    listings.value = res.items
+    if (activeStoreId.value && !res.items.some((l) => l.store.id === activeStoreId.value)) {
+      activeStoreId.value = null
+    }
+  } catch (e) {
+    if (mine !== seq) return
+    error.value = e.message || '載入失敗，請稍後再試'
+  } finally {
+    if (mine === seq) loading.value = false
+  }
+}
+
+function updateFilters(next) {
+  Object.assign(filters, next)
+}
+function resetFilters() {
+  Object.assign(filters, defaultFilters())
+}
+
+// 篩選變更即重新查詢（短暫 debounce，避免拖曳滑桿時狂送請求）
+let timer = null
+watch(
+  () => [filters.categories.join(','), filters.minPrice, filters.maxPrice, filters.onlyAvailable],
+  () => {
+    clearTimeout(timer)
+    timer = setTimeout(load, 250)
+  },
+)
+watch(() => [location.value.lat, location.value.lng], () => {
+  clearTimeout(timer)
+  load()
+})
+
+// 卡片 → 地圖：移到該店並開啟彈窗；手機上地圖在上方，順便捲回地圖
+function focusListing(l) {
+  activeStoreId.value = l.store.id
+  if (window.matchMedia && !window.matchMedia('(min-width: 1024px)').matches) {
+    mapWrap.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+  mapRef.value?.focusStore(l.store.id)
+}
+
+// 地圖 → 清單：標記高亮對應卡片並捲到可見
+async function selectStore(storeId) {
+  activeStoreId.value = storeId
+  await nextTick()
+  const first = sorted.value.find((l) => l.store.id === storeId)
+  if (first) document.getElementById(`listing-card-${first.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+}
+
+const openListing = (id) => router.push({ name: 'listing', params: { id } })
+
+async function backToMe() {
+  await locate()
+  mapRef.value?.recenter()
+}
+
+onMounted(async () => {
+  listCategories().then((res) => { categories.value = res.items }).catch(() => {})
+  // 先用預設位置立刻載入，定位成功後位置改變會自動重新查詢
+  load()
+  locate()
+})
+onBeforeUnmount(() => clearTimeout(timer))
+</script>
+
 <template>
-  <section class="mx-auto max-w-5xl px-4 py-8">
-    <h1 class="text-2xl font-bold text-brand-800">
-      地圖探索
-    </h1>
-    <p class="mt-2 text-sm text-stone-500">
-      施工中：此頁將顯示地圖、篩選與依距離排序的商品清單。
+  <section class="mx-auto max-w-6xl px-4 py-5">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h1 class="text-xl font-bold text-brand-800">
+        附近的即期好料
+      </h1>
+      <AppButton
+        variant="secondary"
+        size="sm"
+        :loading="locating"
+        @click="backToMe"
+      >
+        📍 回到我的位置
+      </AppButton>
+    </div>
+
+    <p
+      v-if="notice"
+      class="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800"
+      role="status"
+    >
+      {{ notice }}
     </p>
+
+    <div class="mt-3 rounded-card border border-stone-200 bg-white p-4 shadow-sm">
+      <FilterBar
+        :categories="categories"
+        :filters="filters"
+        :dirty="dirty"
+        @update:filters="updateFilters"
+        @reset="resetFilters"
+      />
+    </div>
+
+    <div class="mt-4 grid gap-4 lg:grid-cols-2 lg:items-start">
+      <div
+        ref="mapWrap"
+        class="z-0 h-72 overflow-hidden rounded-card border border-stone-200 shadow-sm sm:h-96 lg:sticky lg:top-20 lg:h-[calc(100vh-7rem)]"
+      >
+        <ListingMap
+          ref="mapRef"
+          :groups="groups"
+          :user-location="location"
+          :is-fallback="isFallback"
+          :active-store-id="activeStoreId"
+          @select-store="selectStore"
+          @open-listing="openListing"
+        />
+      </div>
+
+      <div>
+        <div class="mb-2 flex items-center justify-between text-sm text-stone-500">
+          <span>依距離由近到遠</span>
+          <span v-if="!loading && !error">共 {{ sorted.length }} 項</span>
+        </div>
+
+        <LoadingSpinner
+          v-if="loading && !listings.length"
+          label="正在尋找附近的即期品…"
+        />
+        <div
+          v-else-if="error"
+          class="rounded-card border border-red-200 bg-red-50 p-4 text-center"
+          role="alert"
+        >
+          <p class="text-sm text-red-700">
+            {{ error }}
+          </p>
+          <AppButton
+            class="mt-3"
+            size="sm"
+            @click="load"
+          >
+            重新載入
+          </AppButton>
+        </div>
+        <EmptyState
+          v-else-if="!sorted.length"
+          icon="🔍"
+          title="附近目前沒有符合條件的商品"
+          description="試試放寬價格區間或取消部分類別"
+        >
+          <AppButton
+            v-if="dirty"
+            variant="secondary"
+            size="sm"
+            @click="resetFilters"
+          >
+            清除篩選
+          </AppButton>
+        </EmptyState>
+        <ul
+          v-else
+          class="space-y-3"
+          :class="loading ? 'opacity-60' : ''"
+        >
+          <li
+            v-for="l in sorted"
+            :id="`listing-card-${l.id}`"
+            :key="l.id"
+          >
+            <ListingCard
+              :listing="l"
+              :active="l.store.id === activeStoreId"
+              @focus="focusListing"
+              @open="openListing(l.id)"
+            />
+          </li>
+        </ul>
+      </div>
+    </div>
   </section>
 </template>
