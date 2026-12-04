@@ -31,6 +31,10 @@ def create_app(config=None):
         app.register_blueprint(bp, url_prefix="/api")
     register_error_handlers(app)
 
+    from .seed import seed_command
+
+    app.cli.add_command(seed_command)
+
     @app.get("/api/health")
     def health():
         return jsonify({"status": "ok"})
