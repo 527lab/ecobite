@@ -1,0 +1,34 @@
+# secrets
+.env
+.env.*
+!.env.example
+secrets/
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+# local db
+*.db
+*.sqlite
+*.sqlite3
+instance/
+# node
+node_modules/
+frontend/dist/
+# generated output
+dist/
+build/
+output/
+screenshots/
+handoff/
+*.png
+!frontend/public/**/*.png
+*.zip
+# editor / os
+.DS_Store
+.idea/
+.vscode/
