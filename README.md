@@ -21,3 +21,26 @@
 - [docs/SPEC.md](docs/SPEC.md)：需求摘要與資料表
 - [docs/API.md](docs/API.md)：前後端共同遵守的 API 合約
 - [AGENTS.md](AGENTS.md)：開發流程與規則
+
+## 開發
+
+需求：Python >= 3.11、Node >= 20。環境變數範例見 `.env.example`（複製為 `.env` 後調整，勿提交）。
+
+### 後端（`backend/`）
+
+```bash
+cd backend
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements-dev.txt
+flask --app wsgi run          # http://localhost:5000，健康檢查：GET /api/health
+ruff check . && pytest        # 檢查與測試
+```
+
+### 前端（`frontend/`）
+
+```bash
+cd frontend
+npm ci
+npm run dev                   # http://localhost:5173，/api 會轉到 http://localhost:5000
+npm run lint && npm run build # 檢查與建置
+```
