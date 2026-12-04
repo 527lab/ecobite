@@ -22,6 +22,27 @@
 - [docs/API.md](docs/API.md)：前後端共同遵守的 API 合約
 - [AGENTS.md](AGENTS.md)：開發流程與規則
 
+## 示範帳號
+
+先建立示範資料（校園周邊的虛構店家、商品與近 10 日歷史訂單，全部為假資料）：
+
+```bash
+cd backend
+flask --app wsgi seed           # 資料庫已有資料就略過
+flask --app wsgi seed --reset   # 清空所有資料表後重建
+```
+
+所有示範帳號的密碼皆為 `demo1234`（僅供示範，請勿用於正式環境）。
+
+| 角色 | Email | 對應店家 |
+|------|-------|----------|
+| 消費者 | `consumer1@example.com`、`consumer2@example.com`、`consumer3@example.com` | — |
+| 商家 | `merchant1@example.com` | 晨光麵包坊 |
+| 商家 | `merchant2@example.com` | 溫馨便當屋 |
+| 商家 | `merchant3@example.com` | 青草茶飲站 |
+
+其餘 5 間示範店家的商家帳號為隨機密碼（不可登入），僅用來擁有店家資料。
+
 ## 開發
 
 需求：Python >= 3.11、Node >= 20。環境變數範例見 `.env.example`（複製為 `.env` 後調整，勿提交）。
