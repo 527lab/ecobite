@@ -1,0 +1,24 @@
+# Render Blueprint：後端 web service（前端部署在 Vercel，見 README「部署」）
+services:
+  - type: web
+    name: ecobite-backend
+    runtime: python
+    rootDir: backend
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn --bind 0.0.0.0:$PORT wsgi:app
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: APP_ENV
+        value: production
+      # 由 Render 自動產生隨機值，不在 repo 內放真密鑰
+      - key: JWT_SECRET
+        generateValue: true
+      # 於 Render 後台填入 Supabase 的 PostgreSQL 連線字串（postgres:// 或 postgresql:// 皆可）
+      - key: DATABASE_URL
+        sync: false
+      # 於 Render 後台填入前端網址，例如 https://your-app.vercel.app（多個以逗號分隔）
+      - key: CORS_ORIGINS
+        sync: false
