@@ -78,6 +78,13 @@ HISTORY_DAYS = 10  # 歷史訂單分布在近 10 日（含今天）
 ORDERS_PER_DAY = 4
 
 
+def taipei_midnight_utc(now, days_ago=0):
+    """now 往前 days_ago 日的 Asia/Taipei 00:00，換算成 naive UTC。"""
+    taipei = now + timedelta(hours=8)
+    midnight = taipei.replace(hour=0, minute=0, second=0, microsecond=0)
+    return midnight - timedelta(days=days_ago, hours=8)
+
+
 def _clear_all():
     # 依外鍵順序刪除
     for model in (Order, Listing, Store, User):
@@ -102,8 +109,12 @@ def _create_history(rng, now, consumers, listings):
             listing = rng.choice(listings)
             consumer = rng.choice(consumers)
             quantity = rng.randint(1, 3)
-            created = now - timedelta(days=days_ago, minutes=rng.randint(60, 300))
-            completed = created + timedelta(minutes=rng.randint(20, 50))
+            # 完成時間落在「該 Asia/Taipei 日」內（今天則在 now 之前），
+            # 這樣不論何時執行 seed，趨勢圖近 7 日每天都有資料
+            day_start = taipei_midnight_utc(now, days_ago)
+            day_end = min(day_start + timedelta(days=1), now)
+            completed = day_start + (day_end - day_start) * rng.random()
+            created = completed - timedelta(minutes=rng.randint(20, 50))
             code = generate_verify_code()
             while code in codes:
                 code = generate_verify_code()
