@@ -21,6 +21,7 @@ USER ecobite
 
 # DATABASE_URL、JWT_SECRET（正式環境必填）、CORS_ORIGINS 皆由環境變數提供，映像內不含任何密鑰
 EXPOSE 5000
-# entrypoint：先 flask seed（建立資料表；資料庫為空才寫入示範資料），再以 exec 啟動 gunicorn
+# entrypoint：先建立資料表（AUTO_SEED=1 時再寫入示範資料），再以 exec 啟動 gunicorn
+# 用 sh 呼叫，不依賴檔案的執行權限（例如在 Windows 上 clone）
 # （exec 讓 gunicorn 成為 PID 1 以正確接收訊號；平台注入的 $PORT 會生效）
-CMD ["./docker-entrypoint.sh"]
+CMD ["sh", "./docker-entrypoint.sh"]

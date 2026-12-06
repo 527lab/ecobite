@@ -113,7 +113,7 @@ Mock 資料存在記憶體，重新整理頁面即重置；Mock 的示範帳號�
 docker compose up --build      # 前端 http://localhost:8080（nginx 會把 /api 轉給 backend）
 ```
 
-容器啟動時會自動建立資料表並寫入示範資料。`docker-compose.yml` 內的 `JWT_SECRET` 預設值**只供本機展示**；對外服務請自行提供：`JWT_SECRET=$(openssl rand -hex 32) docker compose up --build`。
+容器啟動時會自動建立資料表，並（`AUTO_SEED=1`，compose 預設開啟）寫入示範資料。compose 預設以 `APP_ENV=development` 跑、埠只綁 `127.0.0.1`，**僅供本機展示**，repo 內沒有任何可用的正式密鑰。要以正式模式執行請自行提供密鑰（缺少時會啟動失敗）：`APP_ENV=production JWT_SECRET=$(openssl rand -hex 32) docker compose up --build`。
 
 ### 環境變數
 
@@ -122,7 +122,8 @@ docker compose up --build      # 前端 http://localhost:8080（nginx 會把 /ap
 | `APP_ENV` | 後端 | `development`（預設）／`production`／`testing`；未知值會直接報錯 |
 | `JWT_SECRET` | 後端 | `production` 時**必填**，缺少或為佔位值（如 `change-me`）則**啟動失敗**；`development` 才有預設值 |
 | `DATABASE_URL` | 後端 | 留空＝SQLite。PostgreSQL 例：`postgresql://user:password@host:5432/dbname`；`postgres://` 開頭會自動轉成 `postgresql://`，並明確使用 `psycopg2` 驅動 |
-| `CORS_ORIGINS` | 後端 | 允許的前端來源，逗號分隔；留空＝`http://localhost:5173` |
+| `CORS_ORIGINS` | 後端 | 允許的前端來源，逗號分隔（結尾斜線會自動去掉）；留空＝`http://localhost:5173` |
+| `AUTO_SEED` | 容器 | `1`＝啟動時在空資料庫寫入虛構示範資料（含公開密碼的示範帳號）；預設不開，compose 與 `render.yaml` 展示用設為 `1`，正式營運請關閉 |
 | `PORT`、`WEB_CONCURRENCY` | 容器 | 容器內 gunicorn 的埠（預設 5000）與 worker 數（預設 2） |
 | `VITE_USE_MOCK` | 前端 | `1`＝使用記憶體假後端 |
 | `VITE_API_BASE` | 前端（建置時） | 後端網址，不含 `/api`，例如 `https://ecobite-backend.onrender.com`；留空＝同源 `/api` |
@@ -154,7 +155,7 @@ npm test
 ```
 
 - 後端測試涵蓋認證與 RBAC、商品與訂單 API、永續統計、Seed、設定檢查，以及**並行下單／取消／核銷**測試（見[防超賣設計](#防超賣設計)）。
-- CI（[`.github/workflows/ci.yml`](.github/workflows/ci.yml)）在 pull request 與 push 到 `main` 時執行：後端 `ruff check` + `pytest`；前端 `npm run lint` + `npm run build`。**本機請先全綠再推送。**
+- CI（[`.github/workflows/ci.yml`](.github/workflows/ci.yml)）在 pull request 與 push 到 `main` 時執行：後端 `ruff check` + `pytest`；前端 `npm run lint` + `npm run build` + `npm test`。**本機請先全綠再推送。**
 
 ## 專案結構
 
@@ -241,14 +242,14 @@ WHERE id = :id AND is_active = 1 AND quantity >= :n AND pickup_end > :now
 部署目標不綁死。專題書規劃為 **Vercel（前端）＋ Render（後端）＋ Supabase PostgreSQL**，另備 Docker。無論哪種方式：
 
 - 後端正式環境（`APP_ENV=production`）**必須**由環境變數提供 `JWT_SECRET`（產生：`openssl rand -hex 32`），否則啟動失敗。**不要把真密鑰寫進程式碼或提交到 repo。**
-- 資料表由 `flask --app wsgi seed` 建立（專案未使用 migration）；seed 在資料庫已有資料時會略過，所以可放在每次啟動前。示範資料為虛構資料，正式營運前請自行清理。
+- 資料表在容器／Render 啟動時以 `db.create_all()` 建立（專案未使用 migration）；`AUTO_SEED=1` 才會寫入示範資料（資料庫已有資料時略過）。示範資料為虛構資料且帳號密碼公開，**正式營運請不要設 `AUTO_SEED`**。
 
 ### Docker（後端映像／展示）
 
 ```bash
-# 只建後端映像（python slim、gunicorn wsgi:app、非 root）
+# 只建後端映像（python slim、gunicorn wsgi:app、非 root；映像預設 APP_ENV=production）
 docker build -t ecobite-backend backend
-docker run --rm -p 5000:5000 -e JWT_SECRET="$(openssl rand -hex 32)" ecobite-backend
+docker run --rm -p 5000:5000 -e JWT_SECRET="$(openssl rand -hex 32)" -e AUTO_SEED=1 ecobite-backend
 
 # 後端＋前端一起（展示用，http://localhost:8080）
 docker compose up --build
@@ -259,7 +260,7 @@ docker compose up --build
 ### Render（後端）＋ Supabase（資料庫）
 
 1. Supabase 建立專案，從 *Project Settings → Database* 取得連線字串（`postgresql://…`；`postgres://` 亦可）。
-2. Render：*New → Blueprint* 選此 repo，會讀取 [`render.yaml`](render.yaml)（`rootDir: backend`，啟動指令 `flask --app wsgi seed && gunicorn …`，健康檢查 `/api/health`）。
+2. Render：*New → Blueprint* 選此 repo，會讀取 [`render.yaml`](render.yaml)（`rootDir: backend`，啟動指令 `sh docker-entrypoint.sh`＝建表後啟動 gunicorn，健康檢查 `/api/health`；檔內 `AUTO_SEED=1` 為展示用，正式營運請刪除）。
 3. 在 Render 後台設定 `DATABASE_URL`（Supabase 連線字串）與 `CORS_ORIGINS`（前端網址，如 `https://your-app.vercel.app`）；`JWT_SECRET` 由 Render 自動產生，檔內沒有任何真密鑰。
 4. 部署完成後，`https://<服務>.onrender.com/api/health` 應回 `{"status":"ok"}`。
 

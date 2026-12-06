@@ -2,7 +2,7 @@
 # 產生交件用原始碼壓縮檔：dist/惜食先鋒隊＿續食雷達＿SourceCode.zip
 # 用法：bash scripts/package.sh
 # 以 git archive 打包「已提交（HEAD）」的檔案，因此天生不含 node_modules、.venv、dist、資料庫、.env 等
-# 被 .gitignore 排除的東西；下方 EXCLUDES 再多一層保險。需要 git 與 python3（驗證用）。
+# 被 .gitignore 排除的東西；檔案清單的排除規則再多一層保險。需要 git 與 python3（驗證用）。
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -19,26 +19,6 @@ OUT="$OUT_DIR/$ZIP_NAME"
 # 大小上限（位元組）：超過視為異常
 MAX_BYTES=$((20 * 1024 * 1024))
 
-# 即使被誤提交也不打包的路徑（.env.example 例外）
-EXCLUDES=(
-  ':(exclude,glob)**/node_modules/**'
-  ':(exclude,glob)**/.venv/**'
-  ':(exclude,glob)**/venv/**'
-  ':(exclude,glob)**/dist/**'
-  ':(exclude,glob)**/instance/**'
-  ':(exclude,glob)**/__pycache__/**'
-  ':(exclude,glob)**/*.db'
-  ':(exclude,glob)**/*.sqlite*'
-  ':(exclude,glob)**/*.zip'
-  ':(exclude,glob)**/.env'
-  ':(exclude,glob)**/.env.*'
-  ':(exclude,glob)**/secrets/**'
-  ':(exclude,glob).claude/**'
-  ':(exclude,glob).git/**'
-)
-# 上面的 .env.* 會連 .env.example 一起排除；用 include 規則補回
-INCLUDES=(':(glob)**/.env.example')
-
 if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   echo "錯誤：請在 git 工作目錄內執行。" >&2
   exit 1
@@ -50,16 +30,31 @@ fi
 mkdir -p "$OUT_DIR"
 rm -f "$OUT"
 PREFIX="ecobite/"
-# git archive 的 pathspec 不支援「排除後再補回」的順序語意，所以分兩步：
-# 1) 先列出要打包的檔案清單（ls-files + 排除），2) 再把清單交給 git archive
-FILE_LIST="$(mktemp)"
-trap 'rm -f "$FILE_LIST"' EXIT
-{
-  git ls-files -z -- . "${EXCLUDES[@]}"
-  git ls-files -z -- "${INCLUDES[@]}"
-} | tr '\0' '\n' | sort -u > "$FILE_LIST"
 
-git archive --format=zip --prefix="$PREFIX" -o "$OUT" HEAD -- $(cat "$FILE_LIST" | tr '\n' ' ')
+# 檔案清單直接從 HEAD 的 tree 讀（不是 index），以 NUL 分隔、以陣列傳給 git archive，
+# 所以路徑含空白或萬用字元也安全。即使被誤提交，下列路徑也不打包（.env.example 例外）。
+mapfile -d '' -t FILES < <(
+  git ls-tree -r --name-only -z HEAD | python3 -I -c '
+import re
+import sys
+
+excluded = re.compile(
+    r"(^|/)(node_modules|\.venv|venv|dist|instance|secrets|__pycache__|\.git|\.claude)/"
+    r"|(^|/)\.env($|\.(?!example$))"
+    r"|\.(db|sqlite3?|zip)$",
+    re.IGNORECASE,
+)
+for name in sys.stdin.buffer.read().split(b"\0"):
+    path = name.decode("utf-8")
+    if path and not excluded.search(path):
+        sys.stdout.write(path + "\0")
+'
+)
+if [ "${#FILES[@]}" -eq 0 ]; then
+  echo "錯誤：沒有可打包的檔案（HEAD 是空的？）" >&2
+  exit 1
+fi
+git -c core.quotepath=false archive --format=zip --prefix="$PREFIX" -o "$OUT" HEAD -- "${FILES[@]}"
 
 echo "已產生：$OUT"
 echo
@@ -69,6 +64,7 @@ python3 -I -m zipfile -l "$OUT"
 echo
 echo "== 檢查 =="
 python3 -I - "$OUT" "$MAX_BYTES" <<'PY'
+import os
 import re
 import sys
 import zipfile
@@ -76,7 +72,8 @@ import zipfile
 path, max_bytes = sys.argv[1], int(sys.argv[2])
 bad_name = re.compile(
     r"(^|/)(\.env($|\.(?!example$))|id_rsa|id_ed25519|[^/]*\.(pem|key|p12|pfx|db|sqlite3?|zip))$"
-    r"|(^|/)(node_modules|\.venv|venv|dist|instance|secrets|\.git|\.claude)/"
+    r"|(^|/)(node_modules|\.venv|venv|dist|instance|secrets|\.git|\.claude)/",
+    re.IGNORECASE,
 )
 secret_content = re.compile(
     rb"-----BEGIN [A-Z ]*PRIVATE KEY-----|ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}"
@@ -94,8 +91,6 @@ with zipfile.ZipFile(path) as zf:
     for required in ("ecobite/README.md", "ecobite/docs/API.md", "ecobite/backend/wsgi.py"):
         if required not in names:
             problems.append(f"缺少必要檔案：{required}")
-import os
-
 size = os.path.getsize(path)
 print(f"檔案數：{len(infos)}　大小：{size / 1024:.1f} KiB")
 if size > max_bytes:

@@ -11,6 +11,8 @@ class BaseConfig:
     # Flask-SQLAlchemy 會把相對的 sqlite 路徑放在 instance/ 下 → backend/instance/ecobite.db
     SQLALCHEMY_DATABASE_URI = "sqlite:///ecobite.db"
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    # 連線池取用前先 ping，避免 Render／Supabase 回收閒置連線後首筆請求出錯
+    SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True}
     JWT_SECRET = None
     JWT_EXPIRES_HOURS = 24
     CORS_ORIGINS = ["http://localhost:5173"]
@@ -65,8 +67,9 @@ def normalize_database_url(url):
 
 
 def parse_cors_origins(value):
-    """以逗號分隔的字串轉成來源清單，忽略空白與空項目。"""
-    return [item.strip() for item in value.split(",") if item.strip()]
+    """以逗號分隔的字串轉成來源清單，忽略空白與空項目，並去掉結尾斜線（Origin header 不含斜線）。"""
+    items = (item.strip().rstrip("/") for item in value.split(","))
+    return [item for item in items if item]
 
 
 def apply_env_overrides(app):

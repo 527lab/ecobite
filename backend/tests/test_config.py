@@ -68,7 +68,7 @@ def test_explicit_driver_and_sqlite_urls_are_kept():
 
 def test_cors_origins_from_env(monkeypatch):
     monkeypatch.delenv("APP_ENV", raising=False)
-    monkeypatch.setenv("CORS_ORIGINS", "https://a.example.com, https://b.example.com ,")
+    monkeypatch.setenv("CORS_ORIGINS", "https://a.example.com/, https://b.example.com ,")
     app = create_app()
     assert app.config["CORS_ORIGINS"] == ["https://a.example.com", "https://b.example.com"]
 

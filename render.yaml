@@ -6,14 +6,17 @@ services:
     rootDir: backend
     plan: free
     buildCommand: pip install -r requirements.txt
-    # 先 seed（建立資料表；資料庫為空才寫入示範資料，可重複執行），再啟動 gunicorn
-    startCommand: flask --app wsgi seed && gunicorn --bind 0.0.0.0:$PORT wsgi:app
+    # 建立資料表（AUTO_SEED=1 時再寫入示範資料），然後啟動 gunicorn；細節見 backend/docker-entrypoint.sh
+    startCommand: sh docker-entrypoint.sh
     healthCheckPath: /api/health
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.9
       - key: APP_ENV
         value: production
+      # 展示用：空資料庫時寫入虛構示範資料；正式營運請刪除此變數
+      - key: AUTO_SEED
+        value: "1"
       # 由 Render 自動產生隨機值，不在 repo 內放真密鑰
       - key: JWT_SECRET
         generateValue: true
