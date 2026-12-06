@@ -2,7 +2,10 @@ import { ApiError } from './errors.js'
 
 export const TOKEN_KEY = 'ecobite_token'
 export const USE_MOCK = import.meta.env.VITE_USE_MOCK === '1'
-const BASE_URL = '/api'
+// VITE_API_BASE：後端網址（不含 /api，例：https://ecobite-backend.onrender.com）。
+// 未設定＝同源 /api（本機由 Vite proxy、Docker 由 nginx 轉發）。
+const API_BASE = (import.meta.env.VITE_API_BASE || '').trim().replace(/\/+$/, '')
+const BASE_URL = `${API_BASE}/api`
 
 let unauthorizedHandler = null
 
