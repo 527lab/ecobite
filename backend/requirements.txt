@@ -2,3 +2,6 @@ Flask>=3.1
 Flask-SQLAlchemy>=3.1
 Flask-CORS>=6.0
 PyJWT>=2.10
+# PostgreSQL 驅動（正式環境用 Supabase／Render Postgres；本機預設 SQLite 不需要）
+psycopg2-binary>=2.9
+gunicorn>=23.0

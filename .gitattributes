@@ -1,0 +1,2 @@
+# shell 腳本固定用 LF，避免在 Windows clone 後容器內執行失敗
+*.sh text eol=lf
