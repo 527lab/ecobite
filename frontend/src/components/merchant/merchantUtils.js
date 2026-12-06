@@ -58,7 +58,11 @@ export function listingToForm(listing) {
   }
 }
 
-const toNum = (v) => (v === '' || v === null || v === undefined ? NaN : Number(v))
+const toNum = (v) => {
+  if (v === null || v === undefined) return NaN
+  if (typeof v === 'string' && !v.trim()) return NaN
+  return Number(v)
+}
 
 // 回傳 { errors: {欄位: 訊息}, payload }；errors 為空物件才算通過
 export function validateListingForm(form) {
@@ -76,7 +80,8 @@ export function validateListingForm(form) {
   if (!Number.isInteger(quantity) || quantity < 0) errors.quantity = '數量須為不小於 0 的整數'
 
   const weight = toNum(form.weight_kg)
-  if (!(weight > 0)) errors.weight_kg = '每份預估重量須大於 0 公斤'
+  const roundedWeight = Math.round(weight * 100) / 100
+  if (!(Number.isFinite(weight) && roundedWeight > 0)) errors.weight_kg = '每份預估重量須大於 0 公斤'
 
   const start = form.pickup_start ? new Date(form.pickup_start).getTime() : NaN
   const end = form.pickup_end ? new Date(form.pickup_end).getTime() : NaN
@@ -93,7 +98,7 @@ export function validateListingForm(form) {
         original_price: original,
         discount_price: discount,
         quantity,
-        weight_kg: Math.round(weight * 100) / 100,
+        weight_kg: roundedWeight,
         pickup_start: localInputToIso(form.pickup_start),
         pickup_end: localInputToIso(form.pickup_end),
       }
@@ -120,8 +125,9 @@ export function validateStoreForm(form) {
 export const normalizeVerifyCode = (raw) => String(raw || '').replace(/\s+/g, '').toUpperCase()
 
 // 頁首摘要：待取餐筆數、上架中商品數、剩餘總份數
-export function summarize(listings, reservedOrders) {
-  const live = listings.filter((l) => l.is_active && l.quantity > 0)
+export function summarize(listings, reservedOrders, now = Date.now()) {
+  // 口徑與商品卡片狀態一致：已下架、已售完、已過取餐時段者不計入剩餘份數
+  const live = listings.filter((l) => listingStatus(l, now).key === 'on')
   return {
     pending: reservedOrders.length,
     activeListings: listings.filter((l) => l.is_active).length,

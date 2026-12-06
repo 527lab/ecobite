@@ -13,6 +13,11 @@ const props = defineProps({
 const emit = defineEmits(['confirm', 'cancel'])
 const cancelBtn = ref(null)
 
+// 請求進行中不可關閉，避免狀態錯亂
+const onCancel = () => {
+  if (!props.loading) emit('cancel')
+}
+
 watch(
   () => props.open,
   async (v) => {
@@ -31,8 +36,8 @@ watch(
     role="dialog"
     aria-modal="true"
     :aria-label="title"
-    @keydown.esc="emit('cancel')"
-    @click.self="emit('cancel')"
+    @keydown.esc="onCancel"
+    @click.self="onCancel"
   >
     <div class="w-full max-w-sm rounded-card bg-white p-5 shadow-xl">
       <h3 class="text-lg font-bold text-stone-800">
@@ -45,8 +50,9 @@ watch(
         <button
           ref="cancelBtn"
           type="button"
-          class="rounded-lg px-4 py-2.5 text-sm font-medium text-stone-700 hover:bg-stone-100"
-          @click="emit('cancel')"
+          class="rounded-lg px-4 py-2.5 text-sm font-medium text-stone-700 hover:bg-stone-100 disabled:opacity-50"
+          :disabled="loading"
+          @click="onCancel"
         >
           取消
         </button>

@@ -43,11 +43,27 @@ async function refreshReserved() {
 
 const refreshAll = () => Promise.all([refreshListings(), refreshReserved()])
 
+// 單一輪詢：停在「待取餐／核銷」頁籤時由 OrdersPanel 自己輪詢並回報（loaded），這裡不重複請求
 onMounted(() => {
   refreshAll()
-  timer = setInterval(refreshReserved, 30000)
+  timer = setInterval(() => {
+    if (tab.value !== 'orders') refreshAll()
+  }, 30000)
 })
 onBeforeUnmount(() => clearInterval(timer))
+
+// OrdersPanel 每次載入（輪詢、手動重新整理、操作後）都同步摘要卡：待取餐筆數與剩餘份數
+function onOrdersLoaded({ status, items }) {
+  if (status === 'reserved') reserved.value = items
+  refreshListings()
+}
+
+// PATCH 回傳最新商品：立即原地更新，再背景重載整份清單
+function onListingUpdated(updated) {
+  const i = listings.value.findIndex((l) => l.id === updated.id)
+  if (i >= 0) listings.value[i] = updated
+  refreshListings()
+}
 
 const summary = computed(() => summarize(listings.value, reserved.value))
 </script>
@@ -91,11 +107,12 @@ const summary = computed(() => summarize(listings.value, reserved.value))
       v-if="tab === 'listings'"
       :listings="listings"
       :loading="loadingListings"
-      @changed="refreshListings"
+      @changed="refreshAll"
+      @updated="onListingUpdated"
     />
     <OrdersPanel
       v-else-if="tab === 'orders'"
-      @changed="refreshAll"
+      @loaded="onOrdersLoaded"
     />
     <StoreProfilePanel v-else />
   </section>

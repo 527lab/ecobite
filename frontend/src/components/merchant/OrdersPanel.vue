@@ -10,7 +10,8 @@ import { formatDate } from '../../utils/format.js'
 import ConfirmDialog from './ConfirmDialog.vue'
 import VerifyBox from './VerifyBox.vue'
 
-const emit = defineEmits(['changed'])
+// loaded：每次成功載入（含輪詢、手動重新整理）後通知父層同步摘要卡
+const emit = defineEmits(['loaded'])
 const toast = useToast()
 
 const STATUS_TABS = [
@@ -37,6 +38,7 @@ async function load({ silent = false } = {}) {
     if (mySeq !== seq) return // 已有較新的請求
     orders.value = res.items
     loadError.value = ''
+    emit('loaded', { status: status.value, items: res.items })
   } catch (e) {
     if (mySeq !== seq) return
     loadError.value = e?.message || '載入訂單失敗'
@@ -58,18 +60,17 @@ onBeforeUnmount(() => clearInterval(timer))
 
 async function doComplete() {
   const o = toComplete.value
+  if (!o || completing.value) return
   completing.value = true
   try {
     await merchantApi.completeOrder(o.id)
     toast.success(`已完成取餐：${o.user?.display_name || '顧客'} 的 ${o.listing.title}`)
     toComplete.value = null
     await load({ silent: true })
-    emit('changed')
   } catch (e) {
     toast.error(e?.status === 409 ? '此訂單已完成或已取消，已為您重新整理' : e?.message || '操作失敗')
     toComplete.value = null
     await load({ silent: true })
-    emit('changed')
   } finally {
     completing.value = false
   }
@@ -77,7 +78,6 @@ async function doComplete() {
 
 function onVerified() {
   load({ silent: true })
-  emit('changed')
 }
 </script>
 

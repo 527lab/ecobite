@@ -24,6 +24,7 @@ function explain(e) {
 }
 
 async function submit() {
+  if (loading.value) return
   const normalized = normalizeVerifyCode(code.value)
   error.value = ''
   result.value = null

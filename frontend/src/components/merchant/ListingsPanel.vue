@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue'
+import { reactive, ref } from 'vue'
 import AppButton from '../AppButton.vue'
 import AppCard from '../AppCard.vue'
 import CategoryBadge from '../CategoryBadge.vue'
@@ -16,12 +16,13 @@ defineProps({
   listings: { type: Array, required: true },
   loading: { type: Boolean, default: false },
 })
-const emit = defineEmits(['changed'])
+// updated：PATCH 回傳的最新商品，父層立即原地更新；changed：重新載入整個清單
+const emit = defineEmits(['changed', 'updated'])
 const toast = useToast()
 
 const editing = ref(null) // null 關閉；'new' 新增；Listing 編輯
 const saving = ref(false)
-const busyId = ref(null)
+const busyIds = reactive(new Set()) // 進行中的商品 id（逐筆鎖定）
 const toDelete = ref(null)
 const deleting = ref(false)
 
@@ -33,13 +34,14 @@ function startEdit(l) {
 const errMsg = (e) => e?.message || '操作失敗，請稍後再試'
 
 async function save(payload) {
+  if (saving.value) return
   saving.value = true
   try {
     if (editing.value === 'new') {
       await merchantApi.createListing(payload)
       toast.success('已新增商品')
     } else {
-      await merchantApi.updateListing(editing.value.id, payload)
+      emit('updated', await merchantApi.updateListing(editing.value.id, payload))
       toast.success('已更新商品')
     }
     editing.value = null
@@ -52,15 +54,17 @@ async function save(payload) {
 }
 
 async function patch(listing, payload, okMsg) {
-  busyId.value = listing.id
+  if (busyIds.has(listing.id)) return
+  busyIds.add(listing.id)
   try {
-    await merchantApi.updateListing(listing.id, payload)
+    // 以後端回傳的完整商品立即更新畫面，下一次操作才不會讀到過期的庫存／狀態
+    emit('updated', await merchantApi.updateListing(listing.id, payload))
     if (okMsg) toast.success(okMsg)
-    emit('changed')
   } catch (e) {
     toast.error(errMsg(e))
+    emit('changed')
   } finally {
-    busyId.value = null
+    busyIds.delete(listing.id)
   }
 }
 
@@ -75,6 +79,7 @@ function adjustStock(l, delta) {
 
 async function doDelete() {
   const l = toDelete.value
+  if (!l || deleting.value) return
   deleting.value = true
   try {
     await merchantApi.deleteListing(l.id)
@@ -160,7 +165,7 @@ async function doDelete() {
               <button
                 type="button"
                 class="h-9 w-9 rounded-lg border border-stone-300 text-lg hover:bg-stone-100 disabled:opacity-40"
-                :disabled="busyId === l.id || l.quantity <= 0"
+                :disabled="busyIds.has(l.id) || l.quantity <= 0"
                 aria-label="減少庫存"
                 @click="adjustStock(l, -1)"
               >
@@ -170,7 +175,7 @@ async function doDelete() {
               <button
                 type="button"
                 class="h-9 w-9 rounded-lg border border-stone-300 text-lg hover:bg-stone-100 disabled:opacity-40"
-                :disabled="busyId === l.id"
+                :disabled="busyIds.has(l.id)"
                 aria-label="增加庫存"
                 @click="adjustStock(l, 1)"
               >
@@ -183,7 +188,7 @@ async function doDelete() {
             <AppButton
               size="sm"
               variant="secondary"
-              :disabled="busyId === l.id"
+              :disabled="busyIds.has(l.id)"
               @click="startEdit(l)"
             >
               編輯
@@ -191,7 +196,7 @@ async function doDelete() {
             <AppButton
               size="sm"
               variant="secondary"
-              :disabled="busyId === l.id"
+              :disabled="busyIds.has(l.id)"
               @click="toggleActive(l)"
             >
               {{ l.is_active ? '下架' : '上架' }}
@@ -200,7 +205,7 @@ async function doDelete() {
               size="sm"
               variant="ghost"
               class="text-red-600"
-              :disabled="busyId === l.id"
+              :disabled="busyIds.has(l.id)"
               @click="toDelete = l"
             >
               刪除

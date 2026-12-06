@@ -26,6 +26,11 @@ describe('validateListingForm', () => {
     expect(validateListingForm({ ...f, weight_kg: 0 }).errors.weight_kg).toBeTruthy()
     expect(validateListingForm({ ...f, pickup_end: f.pickup_start }).errors.pickup_end).toBeTruthy()
   })
+  it('重量四捨五入後為 0 視為無效；純空白視為未填', () => {
+    expect(validateListingForm({ ...valid(), weight_kg: 0.004 }).errors.weight_kg).toBeTruthy()
+    expect(validateListingForm({ ...valid(), weight_kg: 0.01 }).errors.weight_kg).toBeUndefined()
+    expect(validateListingForm({ ...valid(), quantity: '   ' }).errors.quantity).toBeTruthy()
+  })
   it('必填欄位為空', () => {
     const { errors } = validateListingForm({ ...valid(), title: '  ', original_price: '' })
     expect(errors.title).toBeTruthy()
@@ -61,8 +66,9 @@ describe('其他', () => {
       { is_active: true, quantity: 0, pickup_end: '2026-12-04T12:00:00Z' },
       { is_active: false, quantity: 5, pickup_end: '2026-12-04T12:00:00Z' },
     ]
-    expect(summarize(ls, [{}, {}])).toEqual({ pending: 2, activeListings: 2, remainingPortions: 3 })
+    expect(summarize(ls, [{}, {}], now)).toEqual({ pending: 2, activeListings: 2, remainingPortions: 3 })
     expect(ls.map((l) => listingStatus(l, now).key)).toEqual(['on', 'soldout', 'off'])
     expect(listingStatus(ls[0], Date.parse('2026-12-04T13:00:00Z')).key).toBe('expired')
+    expect(summarize(ls, [], Date.parse('2026-12-04T13:00:00Z')).remainingPortions).toBe(0)
   })
 })

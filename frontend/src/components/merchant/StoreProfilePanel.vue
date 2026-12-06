@@ -33,6 +33,7 @@ async function load() {
 onMounted(load)
 
 async function save() {
+  if (saving.value) return
   const res = validateStoreForm(form)
   errors.value = res.errors
   if (!res.payload) return
@@ -40,7 +41,8 @@ async function save() {
   try {
     const store = await merchantApi.updateMyStore(res.payload)
     Object.assign(form, store)
-    if (auth.store) auth.store = { ...auth.store, ...store }
+    form.phone = store.phone || ''
+    auth.store = { ...(auth.store || {}), ...store }
     toast.success('已更新店家資料')
   } catch (e) {
     toast.error(e?.message || '儲存失敗，請稍後再試')

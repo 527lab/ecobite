@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { mockRequest, resetMock, setMockDelay } from '../../api/mock.js'
-import { emptyListingForm, normalizeVerifyCode, validateListingForm } from './merchantUtils.js'
+import { emptyListingForm, normalizeVerifyCode, toLocalInput, validateListingForm } from './merchantUtils.js'
 
 setMockDelay(0)
 const call = (method, path, opts) => mockRequest(method, path, opts)
@@ -17,8 +17,8 @@ describe('商家流程（mock 後端）', () => {
       ...emptyListingForm(new Date(Date.now() - 60 * 60 * 1000)),
       title: '測試吐司', original_price: 80, discount_price: 40, quantity: 3, weight_kg: 0.4,
       // 取餐時段需涵蓋現在，確保可預訂
-      pickup_start: new Date(Date.now() - 3600e3).toISOString().slice(0, 16),
-      pickup_end: new Date(Date.now() + 7200e3).toISOString().slice(0, 16),
+      pickup_start: toLocalInput(Date.now() - 3600e3),
+      pickup_end: toLocalInput(Date.now() + 7200e3),
     })
     const created = await call('POST', '/merchant/listings', { token: merchant, body: payload })
     expect(created.quantity).toBe(3)
