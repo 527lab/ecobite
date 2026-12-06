@@ -35,24 +35,30 @@ const options = computed(() => (soldOut.value ? [] : quantityOptions(listing.val
 const totalPrice = computed(() => (listing.value ? listing.value.discount_price * quantity.value : 0))
 const totalKg = computed(() => (listing.value ? listing.value.weight_kg * quantity.value : 0))
 
+let seq = 0
 async function load({ quiet = false } = {}) {
+  const mine = ++seq
   if (!quiet) loading.value = true
   error.value = ''
   notFound.value = false
   try {
-    listing.value = await getListing(route.params.id)
+    const data = await getListing(route.params.id)
+    if (mine !== seq) return // 已有較新的查詢（例如切換到別的商品）
+    listing.value = data
     // 庫存變少時，數量不得超過剩餘
     const max = options.value.length
     if (quantity.value > max) quantity.value = Math.max(1, max)
   } catch (e) {
+    if (mine !== seq) return
     if (e.status === 404) notFound.value = true
     else error.value = e.message || '載入失敗，請稍後再試'
   } finally {
-    loading.value = false
+    if (mine === seq) loading.value = false
   }
 }
 
 watch(() => route.params.id, () => {
+  clearTimeout(redirectTimer)
   quantity.value = 1
   placedOrder.value = null
   load()
@@ -68,6 +74,7 @@ async function reserve() {
   submitting.value = true
   try {
     placedOrder.value = await createOrder(listing.value.id, quantity.value)
+    listing.value.quantity = Math.max(0, listing.value.quantity - placedOrder.value.quantity)
     toast.success('預訂成功！請於取餐時段到店付款自取')
     redirectTimer = setTimeout(() => router.push('/orders'), 4000)
   } catch (e) {

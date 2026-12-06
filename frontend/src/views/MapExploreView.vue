@@ -10,6 +10,7 @@ import ListingCard from '../components/explore/ListingCard.vue'
 import ListingMap from '../components/explore/ListingMap.vue'
 import { PRICE_LIMIT, buildListingQuery, groupByStore, hasActiveFilters, sortByDistance } from '../composables/listingSearch.js'
 import { useGeolocation } from '../composables/useGeolocation.js'
+import { CATEGORY_META } from '../utils/categories.js'
 
 const router = useRouter()
 const { location, isFallback, locating, notice, locate } = useGeolocation()
@@ -29,8 +30,21 @@ const sorted = computed(() => sortByDistance(listings.value))
 const groups = computed(() => groupByStore(sorted.value))
 const dirty = computed(() => hasActiveFilters(filters))
 
+// 類別清單失敗時退回前端內建的類別，並在重新載入時再試一次
+const fallbackCategories = () => Object.entries(CATEGORY_META).map(([key, m]) => ({ key, label: m.label }))
+let categoriesFromApi = false
+async function loadCategories() {
+  try {
+    categories.value = (await listCategories()).items
+    categoriesFromApi = true
+  } catch {
+    categories.value = fallbackCategories()
+  }
+}
+
 let seq = 0
 async function load() {
+  if (!categoriesFromApi) loadCategories()
   const mine = ++seq
   loading.value = true
   error.value = ''
@@ -95,7 +109,7 @@ async function backToMe() {
 }
 
 onMounted(async () => {
-  listCategories().then((res) => { categories.value = res.items }).catch(() => {})
+  loadCategories()
   // 先用預設位置立刻載入，定位成功後位置改變會自動重新查詢
   load()
   locate()

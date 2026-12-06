@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_LOCATION, PRICE_LIMIT, buildListingQuery, discountInfo, groupByStore,
-  hasActiveFilters, markerLabel, quantityOptions, sortByDistance,
+  hasActiveFilters, isListingAvailable, markerLabel, quantityOptions, sortByDistance,
 } from './listingSearch.js'
 
 describe('buildListingQuery', () => {
@@ -16,6 +16,9 @@ describe('buildListingQuery', () => {
     expect(q.min_price).toBe(20)
     expect(q.max_price).toBe(80)
     expect(buildListingQuery({ maxPrice: PRICE_LIMIT }).max_price).toBeUndefined()
+  })
+  it('最高價為 0 仍要送 max_price=0', () => {
+    expect(buildListingQuery({ maxPrice: 0 }).max_price).toBe(0)
   })
   it('取消「僅顯示可預訂」會送 0；沒有座標就不送 lat/lng', () => {
     const q = buildListingQuery({ onlyAvailable: false })
@@ -41,14 +44,35 @@ describe('groupByStore', () => {
   it('同店商品合併並加總份數', () => {
     const s1 = { id: 1, name: 'A' }
     const s2 = { id: 2, name: 'B' }
+    const open = { is_active: true, pickup_end: '2999-01-01T00:00:00Z' }
     const groups = groupByStore([
-      { id: 1, store: s1, quantity: 3 },
-      { id: 2, store: s2, quantity: 1 },
-      { id: 3, store: s1, quantity: 2 },
+      { id: 1, store: s1, quantity: 3, ...open },
+      { id: 2, store: s2, quantity: 1, ...open },
+      { id: 3, store: s1, quantity: 2, ...open },
     ])
     expect(groups).toHaveLength(2)
     expect(groups[0].portions).toBe(5)
     expect(groups[0].listings.map((l) => l.id)).toEqual([1, 3])
+  })
+})
+
+describe('isListingAvailable / 過期商品不計入份數', () => {
+  const NOW = Date.parse('2026-12-04T12:00:00Z')
+  const base = { is_active: true, quantity: 3, pickup_end: '2026-12-04T13:00:00Z' }
+  it('判斷是否可預訂', () => {
+    expect(isListingAvailable(base, NOW)).toBe(true)
+    expect(isListingAvailable({ ...base, quantity: 0 }, NOW)).toBe(false)
+    expect(isListingAvailable({ ...base, is_active: false }, NOW)).toBe(false)
+    expect(isListingAvailable({ ...base, pickup_end: '2026-12-04T11:00:00Z' }, NOW)).toBe(false)
+  })
+  it('groupByStore 只加總可預訂商品', () => {
+    const store = { id: 1 }
+    const [g] = groupByStore([
+      { id: 1, store, ...base },
+      { id: 2, store, ...base, quantity: 4, pickup_end: '2026-12-04T11:00:00Z' },
+    ], NOW)
+    expect(g.portions).toBe(3)
+    expect(g.listings).toHaveLength(2)
   })
 })
 
@@ -59,6 +83,7 @@ describe('discountInfo', () => {
   })
   it('沒有折扣時回空標籤', () => {
     expect(discountInfo(50, 50).label).toBe('')
+    expect(discountInfo(250, 249).label).toBe('') // 四捨五入後省 0%
   })
 })
 

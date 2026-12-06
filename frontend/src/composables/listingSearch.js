@@ -14,7 +14,7 @@ export function buildListingQuery({ location, categories = [], minPrice = 0, max
   }
   if (categories.length) query.category = [...categories]
   if (Number(minPrice) > 0) query.min_price = Math.round(Number(minPrice))
-  if (Number(maxPrice) > 0 && Number(maxPrice) < PRICE_LIMIT) query.max_price = Math.round(Number(maxPrice))
+  if (Number.isFinite(Number(maxPrice)) && Number(maxPrice) >= 0 && Number(maxPrice) < PRICE_LIMIT) query.max_price = Math.round(Number(maxPrice))
   query.only_available = onlyAvailable ? 1 : 0
   return query
 }
@@ -35,8 +35,13 @@ export function sortByDistance(items) {
     .map((x) => x.item)
 }
 
+// 商品現在是否可預訂：上架中、有庫存、取餐時段未結束（與後端 only_available 一致）
+export function isListingAvailable(l, now = Date.now()) {
+  return Boolean(l.is_active) && Number(l.quantity) > 0 && Date.parse(l.pickup_end) > now
+}
+
 // 把商品依店家分組，供地圖標記使用；portions 為該店（目前結果內）剩餘份數總和
-export function groupByStore(listings) {
+export function groupByStore(listings, now = Date.now()) {
   const map = new Map()
   for (const l of listings) {
     let g = map.get(l.store.id)
@@ -45,7 +50,7 @@ export function groupByStore(listings) {
       map.set(l.store.id, g)
     }
     g.listings.push(l)
-    g.portions += Number(l.quantity) || 0
+    if (isListingAvailable(l, now)) g.portions += Number(l.quantity) || 0
   }
   return [...map.values()]
 }
@@ -56,6 +61,7 @@ export function discountInfo(original, discounted) {
   const d = Number(discounted)
   if (!(o > 0) || !(d >= 0) || d >= o) return { percentOff: 0, fold: 10, label: '' }
   const percentOff = Math.round((1 - d / o) * 100)
+  if (percentOff <= 0) return { percentOff: 0, fold: 10, label: '' }
   const fold = Math.round((d / o) * 100) / 10
   return { percentOff, fold, label: `${fold} 折（省 ${percentOff}%）` }
 }

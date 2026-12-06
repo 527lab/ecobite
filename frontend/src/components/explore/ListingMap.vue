@@ -17,7 +17,7 @@ let L = null
 let map = null
 let storeLayer = null
 let userMarker = null
-const markers = new Map() // storeId -> L.Marker
+const markers = new Map() // storeId -> { marker, portions }
 let resizeObserver = null
 
 function storeIcon(portions, active) {
@@ -86,7 +86,14 @@ function renderMarkers() {
     marker.bindPopup(() => buildPopup(g))
     marker.on('click', () => emit('select-store', g.store.id))
     marker.addTo(storeLayer)
-    markers.set(g.store.id, marker)
+    markers.set(g.store.id, { marker, portions: g.portions })
+  }
+}
+
+// 只換圖示樣式（選取高亮）：保留標記實例，開啟中的彈窗才不會被關掉
+function refreshActive() {
+  for (const [storeId, m] of markers) {
+    m.marker.setIcon(storeIcon(m.portions, storeId === props.activeStoreId))
   }
 }
 
@@ -103,7 +110,7 @@ function renderUser() {
 
 // 提供給父層：移到某間店並開啟彈窗
 function focusStore(storeId) {
-  const marker = markers.get(storeId)
+  const marker = markers.get(storeId)?.marker
   if (!map || !marker) return
   map.flyTo(marker.getLatLng(), Math.max(map.getZoom(), 16), { duration: 0.6 })
   marker.openPopup()
@@ -140,7 +147,7 @@ onBeforeUnmount(() => {
 })
 
 watch(() => props.groups, renderMarkers)
-watch(() => props.activeStoreId, renderMarkers)
+watch(() => props.activeStoreId, refreshActive)
 watch(() => [props.userLocation.lat, props.userLocation.lng, props.isFallback], () => {
   renderUser()
   recenter()

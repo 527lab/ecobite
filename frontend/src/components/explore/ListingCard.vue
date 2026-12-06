@@ -1,7 +1,7 @@
 <script setup>
 import CategoryBadge from '../CategoryBadge.vue'
 import { formatDistance, formatPickupWindow, formatPrice } from '../../utils/format.js'
-import { discountInfo } from '../../composables/listingSearch.js'
+import { discountInfo, isListingAvailable } from '../../composables/listingSearch.js'
 
 defineProps({
   listing: { type: Object, required: true },
@@ -44,8 +44,8 @@ defineEmits(['focus', 'open'])
         <dt class="sr-only">
           剩餘份數
         </dt>
-        <dd :class="listing.quantity > 0 ? 'font-medium text-stone-800' : 'font-medium text-red-600'">
-          {{ listing.quantity > 0 ? `剩餘 ${listing.quantity} 份` : '已售完' }}
+        <dd :class="isListingAvailable(listing) ? 'font-medium text-stone-800' : 'font-medium text-red-600'">
+          {{ isListingAvailable(listing) ? `剩餘 ${listing.quantity} 份` : (listing.quantity > 0 ? '已過取餐時段' : '已售完') }}
         </dd>
       </div>
       <div class="text-right">

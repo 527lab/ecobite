@@ -28,12 +28,14 @@ function toggleCategory(key) {
 
 // 兩個滑桿互相限制：最低價不超過最高價
 function setMin(e) {
-  const v = Number(e.target.value)
-  patch({ minPrice: Math.min(v, props.filters.maxPrice) })
+  const v = Math.min(Number(e.target.value), props.filters.maxPrice)
+  e.target.value = String(v) // 夾限後同步 DOM，避免拖把與狀態不一致
+  patch({ minPrice: v })
 }
 function setMax(e) {
-  const v = Number(e.target.value)
-  patch({ maxPrice: Math.max(v, props.filters.minPrice) })
+  const v = Math.max(Number(e.target.value), props.filters.minPrice)
+  e.target.value = String(v)
+  patch({ maxPrice: v })
 }
 </script>
 
