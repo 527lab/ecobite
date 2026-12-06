@@ -1,0 +1,30 @@
+# 展示用：docker compose up --build  →  http://localhost:8080
+# 後端預設用容器內 SQLite（named volume 保存）；要改接 PostgreSQL，設定 DATABASE_URL 即可。
+services:
+  backend:
+    build: ./backend
+    environment:
+      # 預設 development：JWT_SECRET 沒設時用後端的開發預設值，僅限本機展示。
+      # 要以 production 跑：APP_ENV=production JWT_SECRET=$(openssl rand -hex 32) docker compose up
+      # （production 缺 JWT_SECRET 會直接啟動失敗，repo 內不放任何可用的密鑰）
+      APP_ENV: ${APP_ENV:-development}
+      JWT_SECRET: ${JWT_SECRET:-}
+      AUTO_SEED: ${AUTO_SEED:-1}
+      DATABASE_URL: ${DATABASE_URL:-}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080}
+    volumes:
+      - ecobite-data:/app/instance
+    expose:
+      - "5000"
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      - backend
+    ports:
+      - "127.0.0.1:8080:80"  # 只綁本機；要對外請自行改成 "8080:80" 並用 production 設定
+    restart: unless-stopped
+
+volumes:
+  ecobite-data:
