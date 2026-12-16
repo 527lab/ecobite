@@ -1,0 +1,8 @@
+{
+  "frontendGlobs": [
+    "frontend/src/**",
+    "frontend/index.html",
+    "tests/ui-visual/**"
+  ],
+  "capture": "node tests/ui-visual/capture.mjs {out}"
+}
