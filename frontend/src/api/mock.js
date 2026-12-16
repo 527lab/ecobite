@@ -1,6 +1,7 @@
 // 記憶體內假後端：行為對齊 docs/API.md，供 VITE_USE_MOCK=1 時使用。
 // 所有資料皆為合成假資料（假店家、假帳號）。重新整理頁面會重置資料。
 import { ApiError } from './errors.js'
+import { dealStatus } from '../utils/chainDeals.js'
 
 export const CO2E_PER_KG = 2.7
 const DEMO_PASSWORD = 'demo1234'
@@ -360,6 +361,30 @@ route('GET', '/stores', () => {
 })
 
 route('GET', '/categories', () => ({ items: CATEGORIES.map((c) => ({ ...c })) }))
+
+// 連鎖超商：Mock 只放幾間示範門市（正式資料見後端 app/data/chain_stores.json）
+const MOCK_CHAINS = {
+  seven: { key: 'seven', name: '7-ELEVEN', program: 'i珍食', windows: [
+    { start: '10:00', end: '17:00', discount: '65折' },
+    { start: '19:00', end: '20:00', discount: '8折' },
+    { start: '20:00', end: '03:00', discount: '65折' },
+  ] },
+  family: { key: 'family', name: '全家', program: '友善食光', windows: [{ start: '10:00', end: '24:00', discount: '7折' }] },
+}
+const MOCK_CHAIN_STORES = [
+  { id: 'seven-mock-1', chain: 'seven', branch: '靜宜門市', address: '臺中市沙鹿區鎮南路二段293號', lat: 24.224789, lng: 120.568392 },
+  { id: 'family-mock-1', chain: 'family', branch: '沙鹿英才店', address: '臺中市沙鹿區北勢東路530號', lat: 24.22666, lng: 120.575478 },
+]
+route('GET', '/chain-stores', ({ query }) => {
+  const lat = query.lat === undefined ? null : Number(query.lat)
+  const lng = query.lng === undefined ? null : Number(query.lng)
+  const items = MOCK_CHAIN_STORES.map((s) => {
+    const c = MOCK_CHAINS[s.chain]
+    const distance_km = lat === null ? null : round2(haversineKm(lat, lng, s.lat, s.lng))
+    return { id: s.id, chain: s.chain, chain_name: c.name, program: c.program, name: `${c.name} ${s.branch}`, address: s.address, lat: s.lat, lng: s.lng, distance_km, deal: dealStatus(c.windows) }
+  })
+  return { items, chains: Object.values(MOCK_CHAINS), attribution: '門市位置 © OpenStreetMap 貢獻者（ODbL）', note: 'Mock 示範資料' }
+})
 
 route('POST', '/orders', ({ token, body }) => {
   const user = requireUser(token, 'consumer')
