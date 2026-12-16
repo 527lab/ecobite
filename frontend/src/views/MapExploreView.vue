@@ -33,7 +33,8 @@ const showChains = ref(true)
 const chainStores = ref([])
 const chainNote = ref('')
 const chainNow = ref('')
-const nearbyChains = computed(() => chainStores.value.slice(0, 4))
+// 只列最近 3 間，讓桌機首屏保留第一張商品卡與「查看詳情與預訂」
+const nearbyChains = computed(() => chainStores.value.slice(0, 3))
 const chainApps = ref([]) // 各品牌官方 App 導流資訊（GET /api/chain-stores 的 chains[].app）
 async function loadChains() {
   try {
@@ -41,9 +42,12 @@ async function loadChains() {
     chainStores.value = res.items
     chainNote.value = [res.note, res.attribution].filter(Boolean).join(' ')
     chainNow.value = res.now || ''
-    chainApps.value = (res.chains || []).filter((c) => c.app).map((c) => ({ key: c.key, ...c.app }))
+    chainApps.value = (res.chains || [])
+      .filter((c) => c.app?.url && /^https:\/\//.test(c.app.url))
+      .map((c) => ({ key: c.key, ...c.app }))
   } catch {
     chainStores.value = []
+    chainApps.value = []
   }
 }
 function focusChain(item) {
@@ -189,7 +193,7 @@ onBeforeUnmount(() => {
     <div class="mt-4 grid gap-4 lg:grid-cols-2 lg:items-start">
       <div
         ref="mapWrap"
-        class="z-0 h-72 overflow-hidden rounded-card border border-stone-200 shadow-sm sm:h-96 lg:sticky lg:top-20 lg:h-[calc(100vh-7rem)]"
+        class="z-0 h-80 scroll-mt-16 overflow-hidden rounded-card border border-stone-200 shadow-sm sm:h-96 lg:sticky lg:top-20 lg:h-[calc(100vh-7rem)]"
       >
         <ListingMap
           ref="mapRef"
@@ -250,14 +254,14 @@ onBeforeUnmount(() => {
               </button>
             </li>
           </ul>
-          <div
+          <details
             v-if="chainApps.length"
-            class="mt-3 rounded-lg bg-stone-50 p-3"
+            class="mt-2 rounded-lg bg-stone-50 px-4 py-1"
           >
-            <p class="text-xs font-medium text-stone-700">
-              想知道現在還剩哪些品項、幾份？超商沒有公開資料，請到官方 App 查詢：
-            </p>
-            <ul class="mt-1 space-y-1">
+            <summary class="cursor-pointer py-1 text-xs font-medium text-stone-700">
+              想知道還剩哪些品項、幾份？到官方 App 查詢
+            </summary>
+            <ul class="mt-1 space-y-2 pb-2">
               <li
                 v-for="a in chainApps"
                 :key="a.key"
@@ -267,12 +271,12 @@ onBeforeUnmount(() => {
                   :href="a.url"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="font-medium text-brand-700 underline"
+                  class="inline-block py-1 font-medium text-brand-700 underline"
                 >{{ a.name }} ↗</a>
-                <span class="ml-1">{{ a.hint }}</span>
+                <span class="ml-1">{{ a.path }}</span>
               </li>
             </ul>
-          </div>
+          </details>
           <p class="mt-2 text-xs text-stone-400">
             {{ chainNote }}
           </p>

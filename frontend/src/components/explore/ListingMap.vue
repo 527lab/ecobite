@@ -65,30 +65,31 @@ function buildChainPopup(item) {
   root.appendChild(deal)
   const note = document.createElement('p')
   note.className = 'mt-1 text-xs text-stone-500'
-  note.textContent = '常見折扣時段，實際品項與折扣以門市為準；不可於本平台預訂'
+  note.textContent = '常見時段，實際以門市為準；不可於本平台預訂'
   root.appendChild(note)
   // 導流：即時品項與份數只在官方 App 內（無公開 API）
-  if (item.app) {
+  if (item.app?.path) {
     const hint = document.createElement('p')
     hint.className = 'mt-2 text-xs text-stone-600'
-    hint.textContent = item.app.hint
+    hint.textContent = `${item.app.name}：${item.app.path}`
     root.appendChild(hint)
   }
   const links = document.createElement('div')
-  links.className = 'mt-1 flex flex-wrap gap-x-3 gap-y-1'
+  links.className = 'mt-1 flex flex-wrap gap-x-4'
   const addLink = (href, text) => {
     if (!href || !/^https:\/\//.test(href)) return
     const a = document.createElement('a')
     a.href = href
     a.target = '_blank'
     a.rel = 'noopener noreferrer'
-    a.className = 'font-medium text-brand-700 underline'
+    // 點擊高度 ≥32px（WCAG 2.2 最低 24px）；顏色另由 style.css 覆寫 Leaflet 的連結藍
+    a.className = 'inline-flex min-h-8 items-center font-medium text-brand-700 underline'
     a.textContent = text
     links.appendChild(a)
   }
-  addLink(item.app?.url, `前往${item.app?.name || '官方 App'} ↗`)
+  addLink(item.app?.url, `前往 ${item.app?.name || '官方 App'} ↗`)
   addLink(item.map_url, 'Google 地圖導航 ↗')
-  root.appendChild(links)
+  if (links.childElementCount) root.appendChild(links)
   return root
 }
 
@@ -103,7 +104,12 @@ function renderChains() {
       keyboard: true,
       zIndexOffset: -50,
     })
-    marker.bindPopup(() => buildChainPopup(item))
+    // autoPan 留白：左上避開 +／− 縮放鈕，讓手機矮地圖也能完整看到彈窗與 × 鈕
+    marker.bindPopup(() => buildChainPopup(item), {
+      maxWidth: 260,
+      autoPanPaddingTopLeft: [48, 12],
+      autoPanPaddingBottomRight: [12, 12],
+    })
     marker.addTo(chainLayer)
     chainMarkers.set(item.id, marker)
   }
@@ -112,8 +118,9 @@ function renderChains() {
 function focusChain(id) {
   const marker = chainMarkers.get(id)
   if (!map || !marker) return
+  // 等飛行結束再開彈窗，讓 Leaflet autoPan 依最終畫面把整個彈窗移進地圖範圍
+  map.once('moveend', () => marker.openPopup())
   map.flyTo(marker.getLatLng(), Math.max(map.getZoom(), 16), { duration: 0.6 })
-  marker.openPopup()
 }
 
 function userIcon() {

@@ -28,7 +28,8 @@
    "source_url": "https://www.cashfeel.com.tw/article/友善時光-i珍食-時段",
    "app_name": "OPEN POINT App",
    "app_hint": "開啟 OPEN POINT App → i珍食，查看各門市即時品項與份數",
-   "official_url": "https://www.openpoint.com.tw/"
+   "official_url": "https://www.openpoint.com.tw/",
+   "app_path": "點「i珍食」查即時品項與份數"
   },
   "family": {
    "name": "全家",
@@ -45,7 +46,8 @@
    "source_url": "https://www.cashfeel.com.tw/article/友善時光-i珍食-時段",
    "app_name": "全家 App",
    "app_hint": "開啟全家 App → 地圖趣 → 友善食光，查看各門市即時品項與份數",
-   "official_url": "https://www.family.com.tw/Marketing/zh/"
+   "official_url": "https://www.family.com.tw/Marketing/zh/",
+   "app_path": "點「地圖趣 → 友善食光」查即時品項與份數"
   }
  },
  "stores": [

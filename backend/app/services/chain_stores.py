@@ -76,7 +76,12 @@ def _display_name(brand, store):
 
 def _app(chain):
     """官方 App 導流資訊：即時品項與份數只在官方 App 裡（無公開 API）。"""
-    return {"name": chain["app_name"], "hint": chain["app_hint"], "url": chain["official_url"]}
+    return {
+        "name": chain["app_name"],
+        "hint": chain["app_hint"],
+        "path": chain["app_path"],
+        "url": chain["official_url"],
+    }
 
 
 def chain_info(key):

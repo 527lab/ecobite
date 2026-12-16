@@ -364,12 +364,12 @@ route('GET', '/categories', () => ({ items: CATEGORIES.map((c) => ({ ...c })) })
 
 // 連鎖超商：Mock 只放幾間示範門市（正式資料見後端 app/data/chain_stores.json）
 const MOCK_CHAINS = {
-  seven: { key: 'seven', name: '7-ELEVEN', program: 'i珍食', app: { name: 'OPEN POINT App', hint: '開啟 OPEN POINT App → i珍食，查看各門市即時品項與份數', url: 'https://www.openpoint.com.tw/' }, windows: [
+  seven: { key: 'seven', name: '7-ELEVEN', program: 'i珍食', app: { name: 'OPEN POINT App', hint: '開啟 OPEN POINT App → i珍食，查看各門市即時品項與份數', path: '點「i珍食」查即時品項與份數', url: 'https://www.openpoint.com.tw/' }, windows: [
     { start: '10:00', end: '17:00', discount: '65折' },
     { start: '19:00', end: '20:00', discount: '8折' },
     { start: '20:00', end: '03:00', discount: '65折' },
   ] },
-  family: { key: 'family', name: '全家', program: '友善食光', app: { name: '全家 App', hint: '開啟全家 App → 地圖趣 → 友善食光，查看各門市即時品項與份數', url: 'https://www.family.com.tw/Marketing/zh/' }, windows: [{ start: '10:00', end: '24:00', discount: '7折' }] },
+  family: { key: 'family', name: '全家', program: '友善食光', app: { name: '全家 App', hint: '開啟全家 App → 地圖趣 → 友善食光，查看各門市即時品項與份數', path: '點「地圖趣 → 友善食光」查即時品項與份數', url: 'https://www.family.com.tw/Marketing/zh/' }, windows: [{ start: '10:00', end: '24:00', discount: '7折' }] },
 }
 const MOCK_CHAIN_STORES = [
   { id: 'seven-mock-1', chain: 'seven', branch: '靜宜門市', address: '臺中市沙鹿區鎮南路二段293號', lat: 24.224789, lng: 120.568392 },

@@ -25,3 +25,8 @@
     @apply outline-2 outline-offset-2 outline-brand-600;
   }
 }
+
+/* Leaflet 的 .leaflet-container a { color: #0078A8 } 未分層，會蓋過 Tailwind utilities；彈窗連結改回品牌綠 */
+.leaflet-container .leaflet-popup-content a {
+  color: var(--color-brand-700);
+}
