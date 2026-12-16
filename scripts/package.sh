@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 產生交件用原始碼壓縮檔：dist/惜食先鋒隊＿續食雷達＿SourceCode.zip
+# 產生交件用原始碼壓縮檔：dist/惜食先鋒隊＿續食雷達EcoBite＿SourceCode.zip
 # 用法：bash scripts/package.sh
 # 以 git archive 打包「已提交（HEAD）」的檔案，因此天生不含 node_modules、.venv、dist、資料庫、.env 等
 # 被 .gitignore 排除的東西；檔案清單的排除規則再多一層保險。需要 git 與 python3（驗證用）。
@@ -11,7 +11,7 @@ cd "$ROOT"
 # 檔名含全形底線（U+FF3F，UTF-8 位元組 EF BC BF）：用 printf 產生，不受 locale／編輯器影響
 SEP="$(printf '\xef\xbc\xbf')"
 TEAM="惜食先鋒隊"
-PROJECT="續食雷達"
+PROJECT="續食雷達EcoBite"
 ZIP_NAME="${TEAM}${SEP}${PROJECT}${SEP}SourceCode.zip"
 OUT_DIR="$ROOT/dist"
 OUT="$OUT_DIR/$ZIP_NAME"

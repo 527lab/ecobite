@@ -276,18 +276,18 @@ docker compose up --build
 bash scripts/package.sh
 ```
 
-產生 `dist/惜食先鋒隊＿續食雷達＿SourceCode.zip`（`dist/` 已被 `.gitignore` 排除，**不要提交 zip**）。腳本以 `git archive` 只打包**已提交**的原始碼與文件（README、docs、backend、frontend、Docker 與 CI 設定、`.env.example`），不含 `node_modules`、`.venv`、`dist`、`.git`、`instance`、`*.db`、`.env*`；結束時列出 zip 內容，並檢查沒有金鑰類檔案、大小合理。解壓後依本 README 的[安裝啟動](#環境需求與安裝啟動)即可執行。
+產生 `dist/惜食先鋒隊＿續食雷達EcoBite＿SourceCode.zip`（`dist/` 已被 `.gitignore` 排除，**不要提交 zip**）。腳本以 `git archive` 只打包**已提交**的原始碼與文件（README、docs、backend、frontend、Docker 與 CI 設定、`.env.example`），不含 `node_modules`、`.venv`、`dist`、`.git`、`instance`、`*.db`、`.env*`；結束時列出 zip 內容，並檢查沒有金鑰類檔案、大小合理。解壓後依本 README 的[安裝啟動](#環境需求與安裝啟動)即可執行。
 
 ## 團隊與分工
 
 團隊：**惜食先鋒隊**（靜宜大學）。
 
-| 工作項目 | 負責人 |
-|----------|--------|
-| 需求與專題書、Figma 畫面 | （請組員自行填入） |
-| 後端 API、資料庫、防超賣 | （請組員自行填入） |
-| 前端（地圖、訂單、商家後台、儀表板） | （請組員自行填入） |
-| 部署、文件、交件 | （請組員自行填入） |
+| 成員 | 職稱 | 學校及系所 | 負責範圍 | 工作內容 |
+|------|------|-----------|----------|----------|
+| 吳岱威 | 隊長 | 靜宜資管三A | UI 設計與文件 | Figma 介面、draw.io 架構圖、Word 報告、PPT 簡報 |
+| 施聿觀 | 組員 | 靜宜資管三A | 前端（消費者端） | 地圖探索頁、預訂流程、訂單與取餐憑證、個人成就、測試 |
+| 許富凱 | 組員 | 靜宜資工三B | 前端（商家端／儀表板）、部署 | 商家後台 CRUD 與核銷、Chart.js 永續儀表板、雲端部署 |
+| 張博喻 | 組員 | 靜宜資工三B | 後端與資料庫 | Flask API、RBAC、庫存扣減與核銷、Schema 與 Seed Data、README |
 
 開發流程為 issue 驅動：每張 issue 一個分支與 pull request，經審查與 CI 通過才合併，規則見 [AGENTS.md](AGENTS.md)。
 
@@ -296,8 +296,8 @@ bash scripts/package.sh
 | SDG | 對應 |
 |-----|------|
 | **SDG 12 負責任的消費與生產**（具體目標 12.3：減少食物浪費） | 即期品與剩食媒合，讓可食用的食物被吃掉而非丟棄；儀表板量化拯救份數與重量 |
+| **SDG 2 消除飢餓** | 以折扣價格提供平價餐食，減輕學生與在地居民的飲食負擔；儀表板量化消費者累計節省金額（NTD） |
 | **SDG 13 氣候行動** | 以減碳係數換算每份被拯救食物避免的溫室氣體，讓個人與全站的貢獻看得見 |
-| **SDG 11 永續城鄉** | 以地圖串連社區周邊的店家與居民，鼓勵在地、步行可達的消費 |
 
 ## 已知限制與未來展望
 

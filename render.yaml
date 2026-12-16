@@ -1,10 +1,22 @@
-# Render Blueprint：後端 web service（前端部署在 Vercel，見 README「部署」）
+# Render Blueprint：Demo 環境（PostgreSQL + Flask 後端 + Vue 前端靜態站）
+# 前端靜態站把 /api/* 轉給後端（同源，不需 CORS），其他路徑回 index.html（SPA）。
+# 展示網址：https://ecobite-web.onrender.com（實際網址以 Render 後台為準）
+databases:
+  - name: ecobite-db
+    plan: free
+    region: singapore
+    postgresMajorVersion: "16"
+    databaseName: ecobite_db
+    user: ecobite_db_user
+
 services:
   - type: web
     name: ecobite-backend
     runtime: python
+    region: singapore
     rootDir: backend
     plan: free
+    branch: main
     buildCommand: pip install -r requirements.txt
     # 建立資料表（AUTO_SEED=1 時再寫入示範資料），然後啟動 gunicorn；細節見 backend/docker-entrypoint.sh
     startCommand: sh docker-entrypoint.sh
@@ -20,9 +32,22 @@ services:
       # 由 Render 自動產生隨機值，不在 repo 內放真密鑰
       - key: JWT_SECRET
         generateValue: true
-      # 於 Render 後台填入 Supabase 的 PostgreSQL 連線字串（postgres:// 或 postgresql:// 皆可）
       - key: DATABASE_URL
-        sync: false
-      # 於 Render 後台填入前端網址，例如 https://your-app.vercel.app（多個以逗號分隔）
-      - key: CORS_ORIGINS
-        sync: false
+        fromDatabase:
+          name: ecobite-db
+          property: connectionString
+
+  - type: web
+    name: ecobite-web
+    runtime: static
+    rootDir: frontend
+    branch: main
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    routes:
+      - type: rewrite
+        source: /api/*
+        destination: https://ecobite-backend-fn2z.onrender.com/api/*
+      - type: rewrite
+        source: /*
+        destination: /index.html
