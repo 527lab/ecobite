@@ -92,3 +92,12 @@ def test_endpoint_validation(client, query):
     r = client.get(f"/api/chain-stores?{query}")
     assert r.status_code == 400
     assert r.get_json()["error"]["code"] == "validation_error"
+
+
+def test_items_carry_official_app_link_and_map_url():
+    res = cs.list_chain_stores(24.2265, 120.5806, limit=10)
+    for item in res["items"]:
+        assert item["app"]["url"].startswith("https://")
+        assert item["app"]["name"] in ("OPEN POINT App", "全家 App")
+        assert item["map_url"].startswith("https://www.google.com/maps/search/?api=1&query=")
+    assert all(c["app"]["hint"] for c in res["chains"])

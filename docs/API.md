@@ -58,7 +58,7 @@ email 重複回 409 `conflict`。密碼以 werkzeug 雜湊，不得明文儲存�
 | `GET /api/listings/<id>` | 單筆（包含已售完/下架也能看，但 `is_active=false` 對非該店店主回 404）。回 Listing |
 | `GET /api/stores` | 所有店家，每間附 `available_portions`（目前可預訂總份數）與 `listing_count`（目前可預訂的商品數；「可預訂」定義同 `only_available`）。回 `{"items": [Store+…]}` |
 | `GET /api/categories` | 回 `{"items": [{"key":"bakery","label":"麵包烘焙"}, …]}` |
-| `GET /api/chain-stores` | 附近 7-ELEVEN（i珍食）與全家（友善食光）門市及**目前**的即期折扣狀態（Asia/Taipei 時間計算）。query：`lat`, `lng`（須同時提供，有帶才算距離並依距離排序）、`radius_km`（選填，> 0）、`chain`（`seven`／`family`）、`limit`（選填）。每筆：`{"id","chain","chain_name","program","name","address","lat","lng","distance_km","deal":{"status":"active"\|"not_yet","label":"折扣中"\|"未到時間","discount":"65折","until":"17:00"\|null,"starts_at":"19:00"\|null}}`；另回 `chains`（各品牌時段規則與來源）、`now`（台北時間 HH:MM）、`attribution`、`note`。門市位置取自 OpenStreetMap（ODbL），存在 `backend/app/data/chain_stores.json`；這些門市**不可預訂、不計入永續統計**。參數錯誤回 400 `validation_error` |
+| `GET /api/chain-stores` | 附近 7-ELEVEN（i珍食）與全家（友善食光）門市及**目前**的即期折扣狀態（Asia/Taipei 時間計算）。query：`lat`, `lng`（須同時提供，有帶才算距離並依距離排序）、`radius_km`（選填，> 0）、`chain`（`seven`／`family`）、`limit`（選填）。每筆：`{"id","chain","chain_name","program","name","address","lat","lng","distance_km","deal":{"status":"active"\|"not_yet","label":"折扣中"\|"未到時間","discount":"65折","until":"17:00"\|null,"starts_at":"19:00"\|null},"app":{"name","hint","url"},"map_url"}`（`app`：官方 App 導流——即時品項與份數只在官方 App 內，兩家皆無公開 API；`map_url`：Google 地圖導航連結）；另回 `chains`（各品牌時段規則與來源）、`now`（台北時間 HH:MM）、`attribution`、`note`。門市位置取自 OpenStreetMap（ODbL），存在 `backend/app/data/chain_stores.json`；這些門市**不可預訂、不計入永續統計**。參數錯誤回 400 `validation_error` |
 
 ## 消費者（role=consumer）
 

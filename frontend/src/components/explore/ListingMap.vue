@@ -67,6 +67,28 @@ function buildChainPopup(item) {
   note.className = 'mt-1 text-xs text-stone-500'
   note.textContent = '常見折扣時段，實際品項與折扣以門市為準；不可於本平台預訂'
   root.appendChild(note)
+  // 導流：即時品項與份數只在官方 App 內（無公開 API）
+  if (item.app) {
+    const hint = document.createElement('p')
+    hint.className = 'mt-2 text-xs text-stone-600'
+    hint.textContent = item.app.hint
+    root.appendChild(hint)
+  }
+  const links = document.createElement('div')
+  links.className = 'mt-1 flex flex-wrap gap-x-3 gap-y-1'
+  const addLink = (href, text) => {
+    if (!href || !/^https:\/\//.test(href)) return
+    const a = document.createElement('a')
+    a.href = href
+    a.target = '_blank'
+    a.rel = 'noopener noreferrer'
+    a.className = 'font-medium text-brand-700 underline'
+    a.textContent = text
+    links.appendChild(a)
+  }
+  addLink(item.app?.url, `前往${item.app?.name || '官方 App'} ↗`)
+  addLink(item.map_url, 'Google 地圖導航 ↗')
+  root.appendChild(links)
   return root
 }
 

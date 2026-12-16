@@ -34,12 +34,14 @@ const chainStores = ref([])
 const chainNote = ref('')
 const chainNow = ref('')
 const nearbyChains = computed(() => chainStores.value.slice(0, 4))
+const chainApps = ref([]) // 各品牌官方 App 導流資訊（GET /api/chain-stores 的 chains[].app）
 async function loadChains() {
   try {
     const res = await listChainStores({ lat: location.value.lat, lng: location.value.lng, radius_km: CHAIN_RADIUS_KM })
     chainStores.value = res.items
     chainNote.value = [res.note, res.attribution].filter(Boolean).join(' ')
     chainNow.value = res.now || ''
+    chainApps.value = (res.chains || []).filter((c) => c.app).map((c) => ({ key: c.key, ...c.app }))
   } catch {
     chainStores.value = []
   }
@@ -248,6 +250,29 @@ onBeforeUnmount(() => {
               </button>
             </li>
           </ul>
+          <div
+            v-if="chainApps.length"
+            class="mt-3 rounded-lg bg-stone-50 p-3"
+          >
+            <p class="text-xs font-medium text-stone-700">
+              想知道現在還剩哪些品項、幾份？超商沒有公開資料，請到官方 App 查詢：
+            </p>
+            <ul class="mt-1 space-y-1">
+              <li
+                v-for="a in chainApps"
+                :key="a.key"
+                class="text-xs text-stone-600"
+              >
+                <a
+                  :href="a.url"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="font-medium text-brand-700 underline"
+                >{{ a.name }} ↗</a>
+                <span class="ml-1">{{ a.hint }}</span>
+              </li>
+            </ul>
+          </div>
           <p class="mt-2 text-xs text-stone-400">
             {{ chainNote }}
           </p>
