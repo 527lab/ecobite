@@ -1,0 +1,4 @@
+{
+  "screens": ["map", "map-popup", "login", "dashboard"],
+  "sizes": ["d", "m"]
+}

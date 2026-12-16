@@ -32,3 +32,6 @@ handoff/
 .DS_Store
 .idea/
 .vscode/
+
+# UI 視覺拍照輸出（tests/ui-visual/capture.mjs）
+tests/ui-visual/out/
