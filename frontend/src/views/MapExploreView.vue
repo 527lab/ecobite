@@ -1,7 +1,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { listCategories, listListings } from '../api/listings.js'
+import { listCategories, listChainStores, listListings } from '../api/listings.js'
 import AppButton from '../components/AppButton.vue'
 import EmptyState from '../components/EmptyState.vue'
 import LoadingSpinner from '../components/LoadingSpinner.vue'
@@ -11,6 +11,7 @@ import ListingMap from '../components/explore/ListingMap.vue'
 import { PRICE_LIMIT, buildListingQuery, groupByStore, hasActiveFilters, sortByDistance } from '../composables/listingSearch.js'
 import { useGeolocation } from '../composables/useGeolocation.js'
 import { CATEGORY_META } from '../utils/categories.js'
+import { CHAIN_STYLE, dealText } from '../utils/chainDeals.js'
 
 const router = useRouter()
 const { location, isFallback, locating, notice, locate } = useGeolocation()
@@ -25,6 +26,31 @@ const error = ref('')
 const activeStoreId = ref(null)
 const mapRef = ref(null)
 const mapWrap = ref(null)
+
+// 連鎖超商（7-ELEVEN、全家）即期折扣時段：失敗時只隱藏，不影響主功能
+const CHAIN_RADIUS_KM = 3
+const showChains = ref(true)
+const chainStores = ref([])
+const chainNote = ref('')
+const chainNow = ref('')
+const nearbyChains = computed(() => chainStores.value.slice(0, 4))
+async function loadChains() {
+  try {
+    const res = await listChainStores({ lat: location.value.lat, lng: location.value.lng, radius_km: CHAIN_RADIUS_KM })
+    chainStores.value = res.items
+    chainNote.value = [res.note, res.attribution].filter(Boolean).join(' ')
+    chainNow.value = res.now || ''
+  } catch {
+    chainStores.value = []
+  }
+}
+function focusChain(item) {
+  if (window.matchMedia && !window.matchMedia('(min-width: 1024px)').matches) {
+    mapWrap.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+  mapRef.value?.focusChain(item.id)
+}
+let chainTimer = null
 
 const sorted = computed(() => sortByDistance(listings.value))
 const groups = computed(() => groupByStore(sorted.value))
@@ -82,6 +108,7 @@ watch(
 watch(() => [location.value.lat, location.value.lng], () => {
   clearTimeout(timer)
   load()
+  loadChains()
 })
 
 // 卡片 → 地圖：移到該店並開啟彈窗；手機上地圖在上方，順便捲回地圖
@@ -112,9 +139,15 @@ onMounted(async () => {
   loadCategories()
   // 先用預設位置立刻載入，定位成功後位置改變會自動重新查詢
   load()
+  loadChains()
+  // 折扣狀態隨時間變化：每分鐘重新取得
+  chainTimer = setInterval(loadChains, 60 * 1000)
   locate()
 })
-onBeforeUnmount(() => clearTimeout(timer))
+onBeforeUnmount(() => {
+  clearTimeout(timer)
+  clearInterval(chainTimer)
+})
 </script>
 
 <template>
@@ -162,12 +195,64 @@ onBeforeUnmount(() => clearTimeout(timer))
           :user-location="location"
           :is-fallback="isFallback"
           :active-store-id="activeStoreId"
+          :chain-stores="showChains ? chainStores : []"
           @select-store="selectStore"
           @open-listing="openListing"
         />
       </div>
 
       <div>
+        <div
+          v-if="chainStores.length"
+          class="mb-4 rounded-card border border-stone-200 bg-white p-4 shadow-sm"
+        >
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="font-bold text-stone-800">
+              附近超商即期時段
+              <span
+                v-if="chainNow"
+                class="ml-1 text-xs font-normal text-stone-500"
+              >現在 {{ chainNow }}</span>
+            </h2>
+            <label class="flex items-center gap-1.5 text-sm text-stone-600">
+              <input
+                v-model="showChains"
+                type="checkbox"
+                class="h-4 w-4 accent-brand-600"
+              >
+              在地圖顯示
+            </label>
+          </div>
+          <ul class="mt-2 divide-y divide-stone-100">
+            <li
+              v-for="c in nearbyChains"
+              :key="c.id"
+            >
+              <button
+                type="button"
+                class="flex w-full items-center gap-3 py-2 text-left hover:bg-stone-50"
+                @click="focusChain(c)"
+              >
+                <span
+                  class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-xs font-bold text-white"
+                  :class="[CHAIN_STYLE[c.chain]?.bg, c.deal.status === 'active' ? '' : 'opacity-60']"
+                >{{ CHAIN_STYLE[c.chain]?.short }}</span>
+                <span class="min-w-0 flex-1">
+                  <span class="block truncate text-sm font-medium text-stone-800">{{ c.name }}</span>
+                  <span class="block text-xs text-stone-500">{{ c.program }}<template v-if="c.distance_km !== null">・{{ Math.round(c.distance_km * 1000) }} m</template></span>
+                </span>
+                <span
+                  class="shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold"
+                  :class="c.deal.status === 'active' ? 'bg-brand-50 text-brand-700' : 'bg-stone-100 text-stone-500'"
+                >{{ dealText(c.deal) }}</span>
+              </button>
+            </li>
+          </ul>
+          <p class="mt-2 text-xs text-stone-400">
+            {{ chainNote }}
+          </p>
+        </div>
+
         <div class="mb-2 flex items-center justify-between text-sm text-stone-500">
           <span>依距離由近到遠</span>
           <span v-if="!loading && !error">共 {{ sorted.length }} 項</span>

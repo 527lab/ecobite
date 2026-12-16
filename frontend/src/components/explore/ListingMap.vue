@@ -2,12 +2,14 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { DEFAULT_LOCATION, markerLabel } from '../../composables/listingSearch.js'
 import { formatPrice } from '../../utils/format.js'
+import { CHAIN_STYLE, dealText } from '../../utils/chainDeals.js'
 
 const props = defineProps({
   groups: { type: Array, default: () => [] }, // groupByStore() 的結果
   userLocation: { type: Object, default: () => ({ ...DEFAULT_LOCATION }) },
   isFallback: { type: Boolean, default: true },
   activeStoreId: { type: Number, default: null },
+  chainStores: { type: Array, default: () => [] }, // GET /api/chain-stores 的 items
 })
 const emit = defineEmits(['select-store', 'open-listing'])
 
@@ -16,6 +18,8 @@ const el = ref(null)
 let L = null
 let map = null
 let storeLayer = null
+let chainLayer = null
+const chainMarkers = new Map() // chain store id -> marker
 let userMarker = null
 const markers = new Map() // storeId -> { marker, portions }
 let resizeObserver = null
@@ -30,6 +34,64 @@ function storeIcon(portions, active) {
     iconAnchor: [18, 18],
     popupAnchor: [0, -18],
   })
+}
+
+function chainIcon(item) {
+  const style = CHAIN_STYLE[item.chain] || CHAIN_STYLE.seven
+  const dim = item.deal?.status === 'active' ? '' : 'opacity-60 grayscale'
+  return L.divIcon({
+    className: '',
+    html: `<div class="flex h-7 w-7 items-center justify-center rounded-md border-2 border-white text-xs font-bold text-white shadow ${style.bg} ${dim}">${style.short}</div>`,
+    iconSize: [28, 28],
+    iconAnchor: [14, 14],
+    popupAnchor: [0, -14],
+  })
+}
+
+function buildChainPopup(item) {
+  const root = document.createElement('div')
+  root.className = 'min-w-48 text-sm'
+  const name = document.createElement('p')
+  name.className = 'font-bold text-stone-800'
+  name.textContent = item.name
+  root.appendChild(name)
+  const addr = document.createElement('p')
+  addr.className = 'text-xs text-stone-500'
+  addr.textContent = item.address
+  root.appendChild(addr)
+  const deal = document.createElement('p')
+  deal.className = item.deal?.status === 'active' ? 'mt-1 font-semibold text-brand-700' : 'mt-1 font-semibold text-stone-500'
+  deal.textContent = `${item.program}：${dealText(item.deal)}`
+  root.appendChild(deal)
+  const note = document.createElement('p')
+  note.className = 'mt-1 text-xs text-stone-500'
+  note.textContent = '常見折扣時段，實際品項與折扣以門市為準；不可於本平台預訂'
+  root.appendChild(note)
+  return root
+}
+
+function renderChains() {
+  if (!map) return
+  chainLayer.clearLayers()
+  chainMarkers.clear()
+  for (const item of props.chainStores) {
+    const marker = L.marker([item.lat, item.lng], {
+      icon: chainIcon(item),
+      title: `${item.name}（${dealText(item.deal)}）`,
+      keyboard: true,
+      zIndexOffset: -50,
+    })
+    marker.bindPopup(() => buildChainPopup(item))
+    marker.addTo(chainLayer)
+    chainMarkers.set(item.id, marker)
+  }
+}
+
+function focusChain(id) {
+  const marker = chainMarkers.get(id)
+  if (!map || !marker) return
+  map.flyTo(marker.getLatLng(), Math.max(map.getZoom(), 16), { duration: 0.6 })
+  marker.openPopup()
 }
 
 function userIcon() {
@@ -122,7 +184,7 @@ function recenter() {
   map.flyTo([lat, lng], 15, { duration: 0.6 })
 }
 
-defineExpose({ focusStore, recenter })
+defineExpose({ focusStore, focusChain, recenter })
 
 onMounted(async () => {
   L = (await import('leaflet')).default
@@ -133,7 +195,9 @@ onMounted(async () => {
     maxZoom: 19,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 貢獻者',
   }).addTo(map)
+  chainLayer = L.layerGroup().addTo(map)
   storeLayer = L.layerGroup().addTo(map)
+  renderChains()
   renderMarkers()
   renderUser()
   resizeObserver = new ResizeObserver(() => map && map.invalidateSize())
@@ -147,6 +211,7 @@ onBeforeUnmount(() => {
 })
 
 watch(() => props.groups, renderMarkers)
+watch(() => props.chainStores, renderChains)
 watch(() => props.activeStoreId, refreshActive)
 watch(() => [props.userLocation.lat, props.userLocation.lng, props.isFallback], () => {
   renderUser()

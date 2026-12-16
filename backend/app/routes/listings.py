@@ -98,3 +98,25 @@ def list_stores():
 @bp.get("/categories")
 def list_categories():
     return jsonify({"items": svc.category_items()})
+
+
+@bp.get("/chain-stores")
+def list_chain_stores():
+    """附近 7-ELEVEN／全家門市與目前的即期折扣狀態（公開；資料見 services/chain_stores.py）。"""
+    from ..services import chain_stores
+
+    lat, lng = _float_arg("lat"), _float_arg("lng")
+    if (lat is None) != (lng is None):
+        raise _invalid("lat 與 lng 必須同時提供")
+    if lat is not None and not (-90 <= lat <= 90 and -180 <= lng <= 180):
+        raise _invalid("座標超出範圍")
+    radius_km = _float_arg("radius_km")
+    if radius_km is not None and radius_km <= 0:
+        raise _invalid("radius_km 必須大於 0")
+    chain = request.args.get("chain") or None
+    if chain is not None and chain not in chain_stores.load_data()["chains"]:
+        raise _invalid("chain 只能是 seven 或 family")
+    limit = _int_arg("limit")
+    if limit is not None and limit < 1:
+        raise _invalid("limit 必須大於 0")
+    return jsonify(chain_stores.list_chain_stores(lat, lng, radius_km, chain, limit=limit))

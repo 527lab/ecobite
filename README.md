@@ -3,6 +3,8 @@
 在地即期品與剩食媒合平台——讓店家把當天賣不完的好食物，以折扣價提供給附近的人，到店付款自取。
 動態網頁設計期末專題，團隊：**惜食先鋒隊**（靜宜大學）。Demo 日：2026-12-18。
 
+**線上 Demo**：<https://ecobite-web-3a43.onrender.com>（後端為 Render 免費方案，閒置約 15 分鐘後休眠，第一次開啟需 30–60 秒喚醒；示範帳號見[下方](#示範帳號)）
+
 ## 目錄
 
 1. [專案簡介與功能](#專案簡介與功能)
@@ -25,6 +27,7 @@
 
 - **消費者**：在地圖上探索附近的即期品與剩餘份數（可依類別、價格篩選，清單依距離排序）、預訂、取消、取得核銷碼與 QR Code、**到店付款自取**、查看個人永續成就。
 - **商家**：新增／修改／上下架即期品、管理庫存、輸入核銷碼（或在待取餐清單按鈕）完成取餐、查看待取餐清單、編輯店家資料。
+- **附近超商即期時段**：地圖與清單顯示靜宜大學周邊約 3 公里的真實 7-ELEVEN、全家門市（位置取自 OpenStreetMap），並依台北時間標示「折扣中（幾折、到幾點）」或「未到時間（幾點開始）」。時段採媒體整理的常見時段（7-ELEVEN i珍食 10:00–17:00、20:00–03:00 65 折，19:00–20:00 8 折；全家友善食光 10:00–24:00 7 折），實際品項與折扣以門市為準，不可於本平台預訂。
 - **訪客**：不登入即可看地圖、商品與公開的**永續儀表板**（累計份數、公斤數、節省金額、減碳量 kg CO₂e、近 7 日趨勢、店家排行）。
 - 角色與權限（RBAC）：`consumer`、`merchant`，商家只能操作自己店的資料。
 - 所有介面文字為繁體中文；本專案**不做線上付款**。
@@ -257,6 +260,16 @@ docker compose up --build
 
 要連 PostgreSQL，加上 `-e DATABASE_URL=postgresql://...`（compose 可用環境變數 `DATABASE_URL=... docker compose up`）。未設定時使用容器內 SQLite（compose 以 volume 保存）。
 
+### Render 一鍵 Demo（目前線上版使用的方式）
+
+[`render.yaml`](render.yaml) 是 Render Blueprint，一次建立三個資源：
+
+- `ecobite-db`：Render PostgreSQL（免費方案）
+- `ecobite-backend`：Flask 後端（`DATABASE_URL` 由 Blueprint 自動帶入資料庫連線字串，`JWT_SECRET` 自動產生）
+- `ecobite-web`：Vue 前端靜態站；`/api/*` 由 Render 轉發到後端（同源，不需設定 CORS 與 `VITE_API_BASE`），其他路徑回 `index.html`
+
+在 Render 後台 *New → Blueprint* 選此 repo 即可。若後端服務網址不同，請修改 `render.yaml` 中靜態站 `/api/*` 的轉發目的地。
+
 ### Render（後端）＋ Supabase（資料庫）
 
 1. Supabase 建立專案，從 *Project Settings → Database* 取得連線字串（`postgresql://…`；`postgres://` 亦可）。
@@ -276,18 +289,18 @@ docker compose up --build
 bash scripts/package.sh
 ```
 
-產生 `dist/惜食先鋒隊＿續食雷達＿SourceCode.zip`（`dist/` 已被 `.gitignore` 排除，**不要提交 zip**）。腳本以 `git archive` 只打包**已提交**的原始碼與文件（README、docs、backend、frontend、Docker 與 CI 設定、`.env.example`），不含 `node_modules`、`.venv`、`dist`、`.git`、`instance`、`*.db`、`.env*`；結束時列出 zip 內容，並檢查沒有金鑰類檔案、大小合理。解壓後依本 README 的[安裝啟動](#環境需求與安裝啟動)即可執行。
+產生 `dist/惜食先鋒隊＿續食雷達EcoBite＿SourceCode.zip`（`dist/` 已被 `.gitignore` 排除，**不要提交 zip**）。腳本以 `git archive` 只打包**已提交**的原始碼與文件（README、docs、backend、frontend、Docker 與 CI 設定、`.env.example`），不含 `node_modules`、`.venv`、`dist`、`.git`、`instance`、`*.db`、`.env*`；結束時列出 zip 內容，並檢查沒有金鑰類檔案、大小合理。解壓後依本 README 的[安裝啟動](#環境需求與安裝啟動)即可執行。
 
 ## 團隊與分工
 
 團隊：**惜食先鋒隊**（靜宜大學）。
 
-| 工作項目 | 負責人 |
-|----------|--------|
-| 需求與專題書、Figma 畫面 | （請組員自行填入） |
-| 後端 API、資料庫、防超賣 | （請組員自行填入） |
-| 前端（地圖、訂單、商家後台、儀表板） | （請組員自行填入） |
-| 部署、文件、交件 | （請組員自行填入） |
+| 成員 | 職稱 | 學校及系所 | 負責範圍 | 工作內容 |
+|------|------|-----------|----------|----------|
+| 吳岱威 | 隊長 | 靜宜資管三A | UI 設計與文件 | Figma 介面、draw.io 架構圖、Word 報告、PPT 簡報 |
+| 施聿觀 | 組員 | 靜宜資管三A | 前端（消費者端） | 地圖探索頁、預訂流程、訂單與取餐憑證、個人成就、測試 |
+| 許富凱 | 組員 | 靜宜資工三B | 前端（商家端／儀表板）、部署 | 商家後台 CRUD 與核銷、Chart.js 永續儀表板、雲端部署 |
+| 張博喻 | 組員 | 靜宜資工三B | 後端與資料庫 | Flask API、RBAC、庫存扣減與核銷、Schema 與 Seed Data、README |
 
 開發流程為 issue 驅動：每張 issue 一個分支與 pull request，經審查與 CI 通過才合併，規則見 [AGENTS.md](AGENTS.md)。
 
@@ -296,13 +309,14 @@ bash scripts/package.sh
 | SDG | 對應 |
 |-----|------|
 | **SDG 12 負責任的消費與生產**（具體目標 12.3：減少食物浪費） | 即期品與剩食媒合，讓可食用的食物被吃掉而非丟棄；儀表板量化拯救份數與重量 |
+| **SDG 2 消除飢餓** | 以折扣價格提供平價餐食，減輕學生與在地居民的飲食負擔；儀表板量化消費者累計節省金額（NTD） |
 | **SDG 13 氣候行動** | 以減碳係數換算每份被拯救食物避免的溫室氣體，讓個人與全站的貢獻看得見 |
-| **SDG 11 永續城鄉** | 以地圖串連社區周邊的店家與居民，鼓勵在地、步行可達的消費 |
 
 ## 已知限制與未來展望
 
 **已知限制**
 
+- 超商門市為 2026-12-16 自 OpenStreetMap 擷取的靜態資料，可能有新開或歇業門市未反映；折扣時段為常見時段，非各商品實際到期時間。
 - 減碳係數取自國外研究並假設台灣情境相近，屬估算；未區分食物種類與店家。
 - 到店付款，不做線上付款、金流與退款；沒有推播或 Email 通知。
 - 資料表以 `db.create_all()`（seed 指令）建立，**沒有 migration**；既有資料庫改結構需手動處理。
