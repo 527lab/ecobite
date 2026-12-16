@@ -3,6 +3,8 @@
 在地即期品與剩食媒合平台——讓店家把當天賣不完的好食物，以折扣價提供給附近的人，到店付款自取。
 動態網頁設計期末專題，團隊：**惜食先鋒隊**（靜宜大學）。Demo 日：2026-12-18。
 
+**線上 Demo**：<https://ecobite-web-3a43.onrender.com>（後端為 Render 免費方案，閒置約 15 分鐘後休眠，第一次開啟需 30–60 秒喚醒；示範帳號見[下方](#示範帳號)）
+
 ## 目錄
 
 1. [專案簡介與功能](#專案簡介與功能)
@@ -256,6 +258,16 @@ docker compose up --build
 ```
 
 要連 PostgreSQL，加上 `-e DATABASE_URL=postgresql://...`（compose 可用環境變數 `DATABASE_URL=... docker compose up`）。未設定時使用容器內 SQLite（compose 以 volume 保存）。
+
+### Render 一鍵 Demo（目前線上版使用的方式）
+
+[`render.yaml`](render.yaml) 是 Render Blueprint，一次建立三個資源：
+
+- `ecobite-db`：Render PostgreSQL（免費方案）
+- `ecobite-backend`：Flask 後端（`DATABASE_URL` 由 Blueprint 自動帶入資料庫連線字串，`JWT_SECRET` 自動產生）
+- `ecobite-web`：Vue 前端靜態站；`/api/*` 由 Render 轉發到後端（同源，不需設定 CORS 與 `VITE_API_BASE`），其他路徑回 `index.html`
+
+在 Render 後台 *New → Blueprint* 選此 repo 即可。若後端服務網址不同，請修改 `render.yaml` 中靜態站 `/api/*` 的轉發目的地。
 
 ### Render（後端）＋ Supabase（資料庫）
 
