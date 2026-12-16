@@ -6,6 +6,7 @@ import AppButton from '../components/AppButton.vue'
 import AppCard from '../components/AppCard.vue'
 import { useToast } from '../components/useToast.js'
 import { safeRedirect } from '../utils/redirect.js'
+import { USE_MOCK } from '../api/client.js'
 
 const auth = useAuthStore()
 const route = useRoute()
@@ -37,6 +38,11 @@ async function submit() {
     loading.value = false
   }
 }
+
+// 示範帳號：真後端（flask seed）與 Mock 模式的帳號不同，依模式顯示
+const DEMO_ACCOUNTS = USE_MOCK
+  ? { consumer: 'consumer@example.com', merchant: 'merchant@example.com' }
+  : { consumer: 'consumer1@example.com', merchant: 'merchant1@example.com' }
 
 function fillDemo(email) {
   form.email = email
@@ -132,9 +138,9 @@ function fillDemo(email) {
           <button
             type="button"
             class="underline"
-            @click="fillDemo('consumer@example.com')"
+            @click="fillDemo(DEMO_ACCOUNTS.consumer)"
           >
-            consumer@example.com
+            {{ DEMO_ACCOUNTS.consumer }}
           </button>
         </li>
         <li>
@@ -142,9 +148,9 @@ function fillDemo(email) {
           <button
             type="button"
             class="underline"
-            @click="fillDemo('merchant@example.com')"
+            @click="fillDemo(DEMO_ACCOUNTS.merchant)"
           >
-            merchant@example.com
+            {{ DEMO_ACCOUNTS.merchant }}
           </button>
         </li>
       </ul>
