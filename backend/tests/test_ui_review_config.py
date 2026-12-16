@@ -88,3 +88,24 @@ def test_playwright_is_not_a_repo_dependency():
 def test_capture_output_dir_is_git_ignored():
     ignored = (REPO / ".gitignore").read_text(encoding="utf-8").splitlines()
     assert "tests/ui-visual/out/" in ignored
+
+
+def test_chart_screens_avoid_fullpage_resize_flicker():
+    """ecobite#29：含 Chart.js 圖表的畫面（dashboard）不能用 fullPage:true 拍整頁。
+
+    Chromium 手機模擬下 fullPage 會讓 viewport 暫時縮成 4×4，圖表被縮成 0 寬再還原並重播進場動畫，
+    整頁截圖連拍 9 次仍在變動。改用先撐高 viewport 的 fullPageScreenshot；穩定判定不得放寬。
+    """
+    source = (VISUAL / "capture.mjs").read_text(encoding="utf-8")
+    dashboard = re.search(r"(?ms)^\tdashboard: \{.*?^\t\},", source)
+    assert dashboard and "growViewport: true" in dashboard.group(0)
+    assert "async function fullPageScreenshot(" in source
+    # 其他畫面維持原本的 fullPage:true，輸出不變
+    assert "{ fullPage: true }" in source
+    # 穩定判定不放寬：仍是連續兩張位元組完全相同才存檔，連拍上限不變，失敗仍丟錯
+    stable = re.search(r"(?ms)^async function stableScreenshot\(.*?^\}", source)
+    assert stable
+    body = stable.group(0)
+    assert "cur.equals(prev)" in body
+    assert "i < 8" in body
+    assert "throw new Error(`${path.basename(file)} 連拍 9 次畫面仍在變動`)" in body

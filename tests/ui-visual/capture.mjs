@@ -254,6 +254,29 @@ async function stableScreenshot(page, file, options) {
 	throw new Error(`${path.basename(file)} 連拍 9 次畫面仍在變動`);
 }
 
+// 整頁截圖。不用 Playwright 的 fullPage:true：Chromium 手機模擬下它會在截圖期間偶爾把 viewport 暫時縮成 4×4 再還原，
+// window resize 讓 Chart.js（responsive）把畫布縮成 0 寬再還原，並重播約 1 秒的進場動畫（Chart.js 不看 reduced-motion）；
+// 每次縮放就重新開始，所以連拍 9 次仍在變動（ecobite#29）。改成把 viewport 高度撐到頁面高度（寬度不變，容器大小不變，
+// 不會觸發 ResizeObserver），等畫面穩定後用一般截圖，最後還原 viewport。穩定判定仍是 stableScreenshot 的「連續兩張完全相同」。
+// 只有含 Chart.js 圖表的畫面（screens 的 growViewport）這樣拍：地圖頁用 100vh 排版，撐高 viewport 會讓地圖與整頁跟著變高，
+// 其他畫面沒有圖表會被 resize 影響，維持 fullPage:true，輸出不變。
+async function fullPageScreenshot(page, vp, file) {
+	let height = vp.height;
+	for (let i = 0; i < 5; i++) {
+		const need = await page.evaluate(() => Math.ceil(document.documentElement.scrollHeight));
+		if (need === height) break;
+		height = need;
+		await page.setViewportSize({ width: vp.width, height });
+		await waitSettled(page); // 高度改變後，依 vh 排版的區塊可能跟著變
+	}
+	try {
+		await waitCanvasStable(page);
+		await stableScreenshot(page, file, {});
+	} finally {
+		await page.setViewportSize({ width: vp.width, height: vp.height });
+	}
+}
+
 const SCREENS = {
 	map: {
 		path: '/',
@@ -295,6 +318,7 @@ const SCREENS = {
 	},
 	dashboard: {
 		path: '/dashboard',
+		growViewport: true, // 有 Chart.js 圖表：整頁截圖不用 fullPage:true（見 fullPageScreenshot）
 		async ready(page) {
 			await page.waitForSelector('canvas'); // 趨勢圖
 			await page.getByText('店家惜食排行').waitFor();
@@ -353,7 +377,9 @@ async function shoot(browser, base, measureSrc, name, size, warnings) {
 		if (!got || got.width !== vp.width || got.height !== vp.height) {
 			throw new Error(`量測的 viewport 是 ${JSON.stringify(got)}，應為 ${vp.width}×${vp.height}`);
 		}
-		await stableScreenshot(page, `${prefix}_full.png`, { fullPage: true }); // 整頁
+		// 整頁
+		if (spec.growViewport) await fullPageScreenshot(page, vp, `${prefix}_full.png`);
+		else await stableScreenshot(page, `${prefix}_full.png`, { fullPage: true });
 	} finally {
 		await ctx.close();
 	}
