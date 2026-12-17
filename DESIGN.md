@@ -116,8 +116,8 @@ Tailwind 預設字級；以 `text-sm`（14px）為內文基準。
 - **導覽列**：`sticky top-0 z-40`、白底 95% 透明＋`backdrop-blur`、下方 `border-stone-200`；Logo 為 `text-lg font-bold text-brand-700`；作用中連結 `bg-brand-100 text-brand-800`。`md` 以上顯示橫向連結與登入／註冊，以下收進「☰」選單。
 - **篩選列**（`FilterBar`）：類別為 `rounded-full` 膠囊按鈕，選中 `bg-brand-600 text-white`，未選 `bg-white border-stone-300`；價格為雙滑桿（`accent-brand-600`）；「僅顯示可預訂」勾選框。
 - **商品卡**（`ListingCard`）：白卡＋類別標籤、品名 `font-bold`、折扣價綠色粗體＋原價刪除線＋折數琥珀標籤、剩餘份數與距離、取餐時段、底部 `secondary` 全寬按鈕；選取時 `border-brand-500 ring-2 ring-brand-200`。
-- **地圖**（`ListingMap`，Leaflet）：商店標記為 36px 綠色圓（有餘量）或灰色圓（售完），內為剩餘份數；超商標記為 28px 圓角方塊（7／全）；彈窗為白底小卡，店名 `font-bold`，超商彈窗另含地址、折扣時段（折扣中為綠色粗體）與「不可於本平台預訂」說明。
-- **附近超商即期時段**（地圖頁右欄頂部的白卡）：標題＋「在地圖顯示」勾選；每列為品牌色方塊圖示、店名（`truncate`）、計畫與距離、右側狀態膠囊（折扣中為 `bg-brand-50 text-brand-700`，未到時間為 `bg-stone-100 text-stone-500`）。
+- **地圖**（`ListingMap`，Leaflet）：商店標記為 36px 綠色圓（有餘量）或灰色圓（售完），內為剩餘份數；超商標記為 28px 圓角方塊（7／全）；彈窗為白底小卡（`maxWidth` 260px），店名 `font-bold`，超商彈窗另含地址、折扣時段（折扣中為綠色粗體）、「不可於本平台預訂」說明、官方 App 操作提示，以及「前往 ○○ App ↗」「Google 地圖導航 ↗」兩條外連（`inline-flex min-h-8`，顏色由 `style.css` 覆寫 Leaflet 預設藍為 `brand-700`）。點清單門市時先 `flyTo`，飛行結束才開彈窗，並以 `autoPanPadding` 避開縮放鈕。手機地圖高 `h-80`。
+- **附近超商即期時段**（地圖頁右欄頂部的白卡）：標題＋「在地圖顯示」勾選；每列為品牌色方塊圖示、店名（`truncate`）、計畫與距離、右側狀態膠囊（折扣中為 `bg-brand-50 text-brand-700`，未到時間為 `bg-stone-100 text-stone-500`）。清單下方為預設收合的 `<details>`（`bg-stone-50 px-4 py-2`）：「想知道還剩哪些品項、幾份？到官方 App 查詢」，展開後每列為 `brand-700` 底線連結（`inline-block py-1`）＋操作路徑，列距 `space-y-2`。
 - **表單**：標籤 `text-sm font-medium` 置於輸入框上方；輸入框 `w-full rounded-lg border border-stone-300 px-3 py-2`；驗證錯誤為輸入框下方 `text-xs text-red-600`，送出錯誤為 `bg-red-50 text-red-700` 的區塊。
 - **儀表板**：頂部 4 張指標卡（圖示、SDG 徽章、標籤、數字）→ 每日趨勢（Chart.js 長條＋折線，近 7／14／30 日切換膠囊）→ 店家排行與減碳係數說明各佔半欄。
 

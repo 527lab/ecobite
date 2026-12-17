@@ -74,6 +74,16 @@ def _display_name(brand, store):
     return f"{brand}（{road}）"
 
 
+def _app(chain):
+    """官方 App 導流資訊：即時品項與份數只在官方 App 裡（無公開 API）。"""
+    return {
+        "name": chain["app_name"],
+        "hint": chain["app_hint"],
+        "path": chain["app_path"],
+        "url": chain["official_url"],
+    }
+
+
 def chain_info(key):
     chain = load_data()["chains"][key]
     return {
@@ -84,6 +94,7 @@ def chain_info(key):
         "windows": [{"start": s, "end": e, "discount": d} for s, e, d in chain["windows"]],
         "source": chain["source"],
         "source_url": chain["source_url"],
+        "app": _app(chain),
     }
 
 
@@ -111,6 +122,8 @@ def list_chain_stores(lat=None, lng=None, radius_km=None, chain=None, now=None, 
             "lng": s["lng"],
             "distance_km": round(dist, 3) if dist is not None else None,
             "deal": statuses[s["chain"]],
+            "app": _app(c),
+            "map_url": f"https://www.google.com/maps/search/?api=1&query={s['lat']},{s['lng']}",
         })
     if lat is not None and lng is not None:
         items.sort(key=lambda i: i["distance_km"])
